@@ -1127,12 +1127,23 @@ for(let g=1;g<=6;g++)TOPICS.push({id:'rev'+g,g,ic:'📝',zh:`P${g} 綜合溫習`
 
 // ========== state ==========
 const KEY='worldMath_v2';
-const DEF={grade:4,diff:2,lang:'both',n:10,sound:true,gender:'boy',mapMode:'pro',tok:0,un:{},cap:{},souv:{},fed:0,st:{},day:'',home:'hk',loc:'hk',rot:null,disabledByGrade:{},geoMathSets:2};
+const DEF={grade:4,diff:2,lang:'both',n:10,sound:true,gender:'boy',mapMode:'pro',tok:0,un:{},cap:{},souv:{},fed:0,st:{},day:'',home:'hk',loc:'hk',rot:null,disabledByGrade:{},geoMathSets:2,routesByHome:null};
 let S;try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');S=Object.assign({},DEF,saved,{un:Object.assign({},saved.un)})}catch(e){S=Object.assign({},DEF,{un:{}})}
 if(!START_IDS.includes(S.home))S.home='hk';
 if(!['boy','girl'].includes(S.gender))S.gender='boy';
 if(!['pro','cyber'].includes(S.mapMode))S.mapMode='pro';
+// One saved unlock route per starting country. Migrate old progress to its current home only.
+if(!S.routesByHome||typeof S.routesByHome!=='object'||Array.isArray(S.routesByHome)){
+ S.routesByHome={[S.home]:Object.assign({},S.un||{})};
+}
+function routeFor(home){
+ if(!S.routesByHome[home])S.routesByHome[home]={};
+ return S.routesByHome[home];
+}
+S.un=routeFor(S.home);
+// Keep the original free nearby destination once per starting-country route.
 if(!Object.keys(S.un).length&&HOME_NEIGHBOR[S.home])S.un[HOME_NEIGHBOR[S.home]]=1;
+
 
 // Parent topic selections are saved separately for each year level.
 function enabledTopics(grade=S.grade){
@@ -1164,7 +1175,7 @@ function showGeoLockedNotice(){
 }
 function geoRemaining(){return Math.max(0,2-Number(S.geoMathSets??2));}
 function geoStatus(){return geoRemaining()===0?w('可以開始地理問答','Geography quiz available'):tx(`再完成 ${geoRemaining()} 局數學題即可解鎖`,`Complete ${geoRemaining()} more maths set(s) to unlock`);}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{S.routesByHome[S.home]=S.un;localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const applyTheme=()=>document.body.classList.toggle('cyber',S.mapMode==='cyber');
 const DIFF=d=>[w('易','Easy'),w('中','Normal'),w('難','Hard')][d-1];
 const open=c=>c.id===S.home||S.un[c.id];
@@ -1587,7 +1598,19 @@ function openSettings(){
 function setGender(g){S.gender=g;save();openSettings()}
 function setMapMode(m){S.mapMode=m;applyTheme();save();openSettings()}
 function setGrade(g){S.grade=g;rotate();save();openSettings()}
-function setHome(id){S.home=id;here=id;S.loc=id;delete S.un[id];if(!Object.keys(S.un).length&&HOME_NEIGHBOR[id])S.un[HOME_NEIGHBOR[id]]=1;save();openSettings()}
+function setHome(id){
+ if(id===S.home)return;
+ const c=C.find(x=>x.id===id);
+ if(!c)return;
+ const message=tx(`🌍 確定改由${c.zh}出發嗎？\n\n每個出發國家都有獨立的旅行解鎖進度。切換後，其他路線的國家可能需要重新購買機票。\n\n已獲得的護照印章、紀念品、美食、觀光照片及代幣都會保留。`,`🌍 Change your starting country to ${c.en}?\n\nEach starting country has its own travel unlocks. You may need to buy tickets again on this route.\n\nPassport stamps, souvenirs, food, sightseeing photos and tokens are kept.`);
+ if(!confirm(message))return;
+ S.routesByHome[S.home]=S.un;
+ S.home=id;here=id;S.loc=id;
+ S.un=routeFor(id);
+ if(!Object.keys(S.un).length&&HOME_NEIGHBOR[id])S.un[HOME_NEIGHBOR[id]]=1;
+ delete S.un[id];
+ rotate();save();openSettings();
+}
 function redeemParentCode(){
  const el=$('#parentCode');if(!el)return;
  const amount=el.value.trim()==='8088'?100000:el.value.trim()==='1011'?1000:0;
