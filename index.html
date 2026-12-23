@@ -208,7 +208,7 @@ body.cyber .qcard .qen {color:#c7e7f7;}
     <button class="x" type="button" onclick="quit()" title="Exit / 返回" aria-label="Exit question set">✕</button>
     <div class="bar"><div id="bar"></div></div>
     <div class="combo" id="combo"></div>
-    <button class="pill" type="button" onclick="openPerfectPhoto()" title="View Picture">📸</button><div class="pill gold" id="gTok"></div>
+    <button class="pill" type="button" onclick="openCountryPhotos()" title="View unlocked country photos">📸</button><div class="pill gold" id="gTok"></div>
   </div>
   <div class="talk"><div id="gMascot"></div><div class="bubble" id="say" onclick="if(S.lang!=='en')speakCantonese(charInfo().nameZh+'，'+this.textContent)" title="Tap for Cantonese"></div></div>
   <div class="qcard"><div class="q" id="qzh"></div><div class="qen" id="qen"></div><div id="vis"></div></div>
@@ -1547,6 +1547,8 @@ function finish(){
 
 // ========== settings ==========
 function openSettings(){
+  const keepPosition=document.getElementById('settings')?.classList.contains('on');
+  const oldY=window.scrollY;
   const gl=S.lang==='en'?'Year ':'P';
   let h=hdr('⚙️ '+tx('設定','Settings'),'toMap()')+'<div class="qcard set">';
   h+='<button class="opt" type="button" onclick="openHowToPlay()">❔ '+tx('遊戲玩法及規則','How to play & rules')+'</button>';
@@ -1594,6 +1596,10 @@ function openSettings(){
     return`<div class="rep"><div>${t.ic} ${tx(t.zh,t.en)}</div><div class="rbar"><div style="width:${Math.max(p,0)}%;background:${col}"></div></div><div>${p<0?'—':p+'% ('+s[0]+'/'+s[1]+')'}</div></div>`}).join('');
   h+=`<div class="row"><button class="next alt" onclick="resetAll()">${w('重設進度','Reset progress')}</button></div></div>`;
   $('#settings').innerHTML=h;show('settings');
+  if(keepPosition){
+    window.scrollTo(0,oldY);
+    requestAnimationFrame(()=>window.scrollTo(0,oldY));
+  }
 }
 function setGender(g){S.gender=g;save();openSettings()}
 function setMapMode(m){S.mapMode=m;applyTheme();save();openSettings()}
@@ -1602,7 +1608,9 @@ function setHome(id){
  if(id===S.home)return;
  const c=C.find(x=>x.id===id);
  if(!c)return;
- const message=tx(`🌍 確定改由${c.zh}出發嗎？\n\n每個出發國家都有獨立的旅行解鎖進度。切換後，其他路線的國家可能需要重新購買機票。\n\n已獲得的護照印章、紀念品、美食、觀光照片及代幣都會保留。`,`🌍 Change your starting country to ${c.en}?\n\nEach starting country has its own travel unlocks. You may need to buy tickets again on this route.\n\nPassport stamps, souvenirs, food, sightseeing photos and tokens are kept.`);
+ const zh=`🌍 確定改由${c.zh}出發嗎？\n\n每個出發國家都有獨立的旅行解鎖進度。切換後，其他路線的國家可能需要重新購買機票。\n\n已獲得的護照印章、紀念品、美食、觀光照片及代幣都會保留。`;
+ const en=`🌍 Change your starting country to ${c.en}?\n\nEach starting country has its own travel unlocks. You may need to buy tickets again on this route.\n\nPassport stamps, souvenirs, food, sightseeing photos and tokens are kept.`;
+ const message=S.lang==='zh'?zh:S.lang==='en'?en:zh+'\n\n'+en;
  if(!confirm(message))return;
  S.routesByHome[S.home]=S.un;
  S.home=id;here=id;S.loc=id;
@@ -1709,21 +1717,7 @@ function perfectPhotoCard(){
 }
 
 
-(function(){
-  const origShow = window.show;
-  if(typeof origShow === 'function'){
-    window.show = function(id){
-      origShow(id);
-      if(id === 'bag'){
-        const bagEl = document.getElementById('bag');
-        if(bagEl && !bagEl.querySelector('.photo-frame')){
-          bagEl.insertAdjacentHTML('afterbegin', perfectPhotoCard());
-        }
-      }
-    };
-  }
-})();
-
+// The family portrait now lives in the photo album, not above My Bag.
 
 // Sightseeing photo album: three landmarks per country, saved in local progress.
 const SIGHTS = {"hk": ["Victoria Peak", "Star Ferry Pier", "Tian Tan Buddha"], "cn": ["Great Wall", "Forbidden City", "Terracotta Army"], "jp": ["Mount Fuji", "Fushimi Inari Shrine", "Tokyo Skytree"], "kr": ["Gyeongbokgung Palace", "N Seoul Tower", "Bukchon Hanok Village"], "th": ["Grand Palace", "Wat Arun", "Ayutthaya"], "sg": ["Gardens by the Bay", "Marina Bay Sands", "Singapore Botanic Gardens"], "my": ["Petronas Twin Towers", "Batu Caves", "George Town"], "vn": ["Ha Long Bay", "Hoi An Ancient Town", "Temple of Literature"], "ph": ["Chocolate Hills", "Intramuros", "Mayon Volcano"], "in": ["Taj Mahal", "Amber Fort", "Gateway of India"], "ae": ["Burj Khalifa", "Sheikh Zayed Grand Mosque", "Palm Jumeirah"], "tr": ["Hagia Sophia", "Cappadocia", "Pamukkale"], "uk": ["Big Ben", "Tower Bridge", "Stonehenge"], "fr": ["Eiffel Tower", "Louvre Museum", "Mont Saint-Michel"], "de": ["Brandenburg Gate", "Neuschwanstein Castle", "Cologne Cathedral"], "it": ["Colosseum", "Leaning Tower of Pisa", "Venice Grand Canal"], "es": ["Sagrada Família", "Alhambra", "Park Güell"], "ch": ["Matterhorn", "Chapel Bridge", "Jungfraujoch"], "nl": ["Amsterdam Canals", "Kinderdijk Windmills", "Keukenhof"], "ru": ["Red Square", "Saint Basil’s Cathedral", "Hermitage Museum"], "gr": ["Acropolis", "Santorini", "Meteora"], "us": ["Statue of Liberty", "Grand Canyon", "Golden Gate Bridge"], "ca": ["Niagara Falls", "CN Tower", "Banff National Park"], "mx": ["Chichén Itzá", "Teotihuacán", "Palacio de Bellas Artes"], "br": ["Christ the Redeemer", "Sugarloaf Mountain", "Iguazu Falls"], "ar": ["Iguazú Falls", "Perito Moreno Glacier", "Obelisco"], "pe": ["Machu Picchu", "Nazca Lines", "Rainbow Mountain"], "eg": ["Pyramids of Giza", "Luxor Temple", "Abu Simbel"], "za": ["Table Mountain", "Cape Point", "Kruger National Park"], "ke": ["Maasai Mara", "Mount Kenya", "Fort Jesus"], "ma": ["Jemaa el-Fnaa", "Hassan II Mosque", "Chefchaouen"], "au": ["Sydney Opera House", "Great Barrier Reef", "Uluru"], "nz": ["Milford Sound", "Hobbiton", "Aoraki / Mount Cook"]};
@@ -1859,11 +1853,21 @@ function sightseeingSection(id){
 }
 const originalOpenCountry=openCountry;
 openCountry=function(id){originalOpenCountry(id);const el=document.getElementById('place');if(el)el.insertAdjacentHTML('beforeend',sightseeingSection(id));};
+function openCountryPhotos(){
+ const id=(typeof G!=='undefined'&&G.arrive)||here||S.loc||S.home;
+ const c=C.find(x=>x.id===id);
+ const photos=(SIGHTS[id]||[]).map((name,i)=>({name,i})).filter(p=>visitedSight(id,p.i));
+ let m=document.getElementById('countryPhotosModal');
+ if(!m){m=document.createElement('div');m.id='countryPhotosModal';m.className='photo-modal';document.body.appendChild(m);m.addEventListener('click',e=>{if(e.target===m)closeCountryPhotos()});}
+ const cards=photos.map(p=>`<button class="card" type="button" onclick="closeCountryPhotos();openSightPhoto('${id}',${p.i})"><div class="ic">📸</div><div class="zh">${p.name}</div><div class="st">${tx(c.zh,c.en)}</div></button>`).join('');
+ m.innerHTML=`<div class="box" style="max-width:850px;max-height:90vh;overflow:auto"><h2>📸 ${tx('已解鎖的景點照片','Unlocked sightseeing photos')} · ${c?tx(c.zh,c.en):''}</h2><div class="grid">${cards||`<div class="info">${tx('這個國家還沒有解鎖的景點照片。參觀景點後就可以在這裏欣賞！','No sightseeing photos unlocked here yet. Visit a landmark to add photos!')}</div>`}</div><button class="next" type="button" onclick="closeCountryPhotos()">${w('關閉','Close')}</button></div>`;
+ m.classList.add('on');
+}
+function closeCountryPhotos(){document.getElementById('countryPhotosModal')?.classList.remove('on')}
 function sightseeingAlbum(){
   const total=C.length*3,count=C.reduce((n,c)=>n+SIGHTS[c.id].filter((_,i)=>visitedSight(c.id,i)).length,0);
-  return `<div class="qcard"><div class="q">📸 ${w('環遊世界相簿','World travel photo album')} ${count}/${total}</div><div class="grid">`+
-    C.flatMap(c=>SIGHTS[c.id].map((name,i)=>visitedSight(c.id,i)?`<button class="card" onclick="openSightPhoto('${c.id}',${i})"><div class="ic">📸</div><div class="zh">${name}</div><div class="st">${tx(c.zh,c.en)}</div></button>`:'' )).join('')+
-    (count?'':`<div class="info">${w('參觀景點後，相片會在這裏出現。','Visit a landmark to add its postcard here.')}</div>`)+`</div></div>`;
+  return `<div class="qcard"><div class="q">📸 ${w('環遊世界相簿','World travel photo album')} ${count}/${total}</div><div class="grid"><button class="card" type="button" onclick="openPerfectPhoto()"><img src="${PERFECT_PHOTO_AVATAR}" alt="My Family" style="width:100%;max-height:145px;object-fit:contain;border-radius:12px"><div class="zh">${tx('我的家人','My Family')}</div><div class="st">💝 ${tx('家庭合照','Family photo')}</div></button>`+
+    C.flatMap(c=>SIGHTS[c.id].map((name,i)=>visitedSight(c.id,i)?`<button class="card" onclick="openSightPhoto('${c.id}',${i})"><div class="ic">📸</div><div class="zh">${name}</div><div class="st">${tx(c.zh,c.en)}</div></button>`:`<div class="card" aria-label="${w('未解鎖','Locked')}: ${name}" style="opacity:.58;filter:grayscale(.75);border:2px dashed #8697b0;cursor:default"><div class="ic" style="position:relative;display:inline-block">${flagImg(c.id,65)}<span style="position:absolute;right:-12px;bottom:-5px;font-size:24px">🔒</span></div><div class="zh">${name}</div><div class="st">${tx(c.zh,c.en)} · ${w('尚未解鎖','Locked')}</div></div>`)).join('')+`</div></div>`;
 }
 const originalOpenBag=openBag;
 openBag=function(){originalOpenBag();const el=document.getElementById('bag');if(el)el.insertAdjacentHTML('beforeend',sightseeingAlbum());};
