@@ -413,13 +413,12 @@ const COORDS={
 const CT={as:['亞洲','Asia','🌏',74,22],eu:['歐洲','Europe','🏰',53,20],af:['非洲','Africa','🦒',55,50],na:['北美洲','North America','🗽',22,27],sa:['南美洲','South America','🦙',33,62],oc:['大洋洲','Oceania','🦘',93,78]};
 
 function ticketPrice(c) {
-  if (c.id === S.home) return 0;
-  const [x1, y1] = COORDS[S.home] || HOMES[S.home];
-  const [x2, y2] = COORDS[c.id] || [CT[c.ct][3], CT[c.ct][4]];
-  const dist = Math.hypot(x2 - x1, y2 - y1);
-  // Steeper distance-based pricing: AU to NZ ~800, AU to China ~4000.
-  const referenceDist = Math.hypot(95 - 85, 77 - 68);
-  return Math.max(800, Math.round(800 * Math.pow(dist / referenceDist, 1.6) / 100) * 100);
+  if(c.id===S.home)return 0;
+  const [x1,y1]=COORDS[S.home]||HOMES[S.home];
+  const [x2,y2]=COORDS[c.id]||[CT[c.ct][3],CT[c.ct][4]];
+  const dist=Math.hypot(x2-x1,y2-y1);
+  const ref=Math.hypot(10,9);
+  return Math.max(800,Math.round(800*Math.pow(dist/ref,1.6)/100)*100);
 }
 
 const worldList=()=>C.filter(c=>c.id!==S.home);
@@ -1142,7 +1141,7 @@ function openCountry(id){
   let h=hdr(`${flagImg(c.id)} ${tx(c.zh,c.en)}`,home?'toMap()':`openCont('${c.ct}')`);
   h+=`<div class="talk">${mascot('happy',hat())}<div class="bubble">“${c.hi}!” ${home?w('返到屋企啦！','Welcome home!'):w('歡迎來到'+c.zh+'！','Welcome to '+c.en+'!')}</div></div>`;
   if(!home)h+=`<div class="chips" style="margin-top:12px"><span class="chip">🏛️ ${w('首都','Capital')}: ${w(c.cz,c.ce)}</span><span class="chip">${CT[c.ct][2]} ${w(CT[c.ct][0],CT[c.ct][1])}</span><span class="chip">🛂 ${S.cap[id]?'✔':'❓'}</span></div>`;
-  h+=`<div class="info">${hot?'🔥 '+w('特別獎勵：代幣 ×2！','Bonus: tokens ×2!')+'<br>':''}${w('揀一個題目。每答啱一題得','Pick a topic. Each correct answer earns')} ${S.diff*m} 🪙</div><div class="grid">`;
+  h+=`<div class="info">${hot?'🔥 '+w('特別獎勵：代幣 ×2！','Bonus: tokens ×2!')+'<br>':''}${w('揀一個題目。每答啱一題得','Pick a topic. Each correct answer earns')} ${w('按難度和熟練度計算','based on difficulty and topic mastery')} 🪙</div><div class="grid">`;
   ids.forEach(tid=>{const t=TOPICS.find(x=>x.id===tid);if(!t)return;const s=S.st[tid];
     h+=`<button class="card" onclick="startRound(['${tid}'],${m},false)"><div class="ic">${t.ic}</div><div class="zh">${tx(t.zh,t.en)}</div><div class="st">${s&&s[1]?'✔ '+Math.round(s[0]/s[1]*100)+'%':'NEW ✨'}</div></button>`});
   h+=`<button class="card mix" onclick="startRound(${JSON.stringify(ids).replace(/"/g,"'")},${m},false)"><div class="ic">🎲</div><div class="zh">${tx('兩樣混合','Mix both')}</div></button></div>`;
@@ -1252,16 +1251,40 @@ function loadQ(){
   $('#qzh').innerHTML=fmt(q.zh);$('#qen').textContent=S.lang==='zh'?'':q.en;
   $('#vis').innerHTML=q.v||'';$('#tip').textContent='';$('#next').style.display='none';
   const box=$('#choices');box.innerHTML='';
+  // Easy: MC; Medium: alternating MC / typed; Hard: typed answers.
+  G.typed=S.diff===3||(S.diff===2&&G.i%2===1);
+  if(G.typed){
+    const input=document.createElement('input');input.type='text';input.className='ch';
+    input.style.cssText='width:100%;box-sizing:border-box;text-align:left;cursor:text';
+    input.placeholder=w('輸入答案','Type your answer');input.setAttribute('aria-label','Answer');
+    const submit=document.createElement('button');submit.className='ch';submit.textContent=w('提交答案','Submit answer');
+    const submitAnswer=()=>{if(G.lock||!input.value.trim())return;
+      const clean=x=>String(x).replace(/<[^>]*>/g,' ').replace(/&[^;]+;/g,' ').replace(/[^\p{L}\p{N}.+\-/%]/gu,'').toLowerCase();
+      const actual=clean(input.value),expected=clean(q.a);
+      const numeric=x=>{const v=Number(x.replace(/[^0-9.+-]/g,''));return Number.isFinite(v)?v:null};
+      const correct=actual===expected||(numeric(actual)!==null&&numeric(expected)!==null&&numeric(actual)===numeric(expected));
+      input.disabled=true;submit.disabled=true;ans(submit,correct);
+    };
+    submit.onclick=submitAnswer;input.addEventListener('keydown',e=>{if(e.key==='Enter')submitAnswer()});
+    box.append(input,submit);input.focus();return;
+  }
   const long=q.c.some(x=>String(x).replace(/<[^>]+>/g,'').length>10);
   q.c.forEach(ch=>{const b=document.createElement('button');b.className='ch'+(long?' sm':'');b.innerHTML=fmt(ch);
     b.onclick=()=>ans(b,String(ch)===String(q.a));box.appendChild(b)});
 }
+function tokenReward(tid,mult,prior){
+  const attempts=prior[1],accuracy=attempts?prior[0]/attempts:0;
+  const base=[0,8,18,36][S.diff];
+  // New / under-practised / struggling topics earn more; mastered topics taper.
+  const factor=attempts<5?2:accuracy<0.6?1.7:accuracy<0.8?1.25:attempts>=15?0.55:0.8;
+  return Math.max(1,Math.round(base*factor*mult+(G.streak>=3?3:0)));
+}
 function ans(btn,ok){
   if(G.lock)return;G.lock=true;
   document.querySelectorAll('#choices .ch').forEach(b=>b.disabled=true);
-  const s=S.st[G.tid]=S.st[G.tid]||[0,0];s[1]++;
+  const s=S.st[G.tid]=S.st[G.tid]||[0,0];const prior=[s[0],s[1]];s[1]++;
   if(ok){
-    s[0]++;G.ok++;G.streak++;const add=S.diff*G.mult+(G.streak>=3?2:0);G.earn+=add;S.tok+=add;
+    s[0]++;G.ok++;G.streak++;const add=tokenReward(G.tid,G.mult,prior); G.earn+=add;S.tok+=add;
     btn.classList.add('ok');beep(true);fly('+'+add+' 🪙',btn);
     $('#gMascot').innerHTML=mascot('happy',hat());
     $('#say').textContent=pick([w('叻！','Awesome!'),w('答啱啦！','Spot on!'),w('好勁！','Super!')]);
@@ -1271,7 +1294,7 @@ function ans(btn,ok){
     document.querySelectorAll('#choices .ch').forEach(b=>{if(b.innerHTML===fmt(G.q.a))b.classList.add('ok')});
     $('#gMascot').innerHTML=mascot('sad',hat());
     $('#say').textContent=w('唔緊要，下次再嚟！','No worries, try the next one!');
-    $('#tip').innerHTML='💡 '+tipT(qSafeTip());
+    $('#tip').innerHTML='💡 '+w('正確答案：','Correct answer: ')+fmt(G.q.a)+'<br>'+tipT(qSafeTip());
   }
   $('#gTok').textContent='🪙 '+S.tok;save();
   const nb=$('#next');nb.textContent=G.i+1>=G.n?w('睇成績','See results'):w('下一題','Next')+' ▶';nb.style.display='block';
