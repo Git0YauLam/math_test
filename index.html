@@ -1302,6 +1302,23 @@ function makeQ(){
   return {q: TOPICS[1].gen(S.diff), tid: TOPICS[1].id};
 }
 
+// Bilingual multiple-choice labels are display-only; answer values remain unchanged.
+const GEO_ZH_LANDMARKS={
+'Victoria Peak':'太平山頂','Star Ferry Pier':'天星碼頭','Tian Tan Buddha':'天壇大佛','Great Wall':'萬里長城','Forbidden City':'故宮','Terracotta Army':'兵馬俑','Mount Fuji':'富士山','Fushimi Inari Shrine':'伏見稻荷大社','Tokyo Skytree':'東京晴空塔','Gyeongbokgung Palace':'景福宮','N Seoul Tower':'首爾塔','Bukchon Hanok Village':'北村韓屋村','Grand Palace':'大皇宮','Wat Arun':'鄭王廟','Ayutthaya':'大城府','Gardens by the Bay':'濱海灣花園','Marina Bay Sands':'濱海灣金沙','Singapore Botanic Gardens':'新加坡植物園','Petronas Twin Towers':'雙子塔','Batu Caves':'黑風洞','George Town':'喬治市','Ha Long Bay':'下龍灣','Hoi An Ancient Town':'會安古城','Temple of Literature':'文廟','Chocolate Hills':'巧克力山','Intramuros':'王城區','Mayon Volcano':'馬榮火山','Taj Mahal':'泰姬陵','Amber Fort':'琥珀堡','Gateway of India':'印度門','Burj Khalifa':'哈里發塔','Sheikh Zayed Grand Mosque':'謝赫扎耶德大清真寺','Palm Jumeirah':'朱美拉棕櫚島','Hagia Sophia':'聖索菲亞大教堂','Cappadocia':'卡帕多奇亞','Pamukkale':'棉花堡','Big Ben':'大笨鐘','Tower Bridge':'倫敦塔橋','Stonehenge':'巨石陣','Eiffel Tower':'艾菲爾鐵塔','Louvre Museum':'羅浮宮','Mont Saint-Michel':'聖米歇爾山','Brandenburg Gate':'布蘭登堡門','Neuschwanstein Castle':'新天鵝堡','Cologne Cathedral':'科隆大教堂','Colosseum':'羅馬競技場','Leaning Tower of Pisa':'比薩斜塔','Venice Grand Canal':'威尼斯大運河','Sagrada Família':'聖家堂','Alhambra':'阿爾罕布拉宮','Park Güell':'奎爾公園','Matterhorn':'馬特洪峰','Chapel Bridge':'卡貝爾橋','Jungfraujoch':'少女峰山坳','Amsterdam Canals':'阿姆斯特丹運河','Kinderdijk Windmills':'小孩堤防風車','Keukenhof':'庫肯霍夫花園','Red Square':'紅場','Saint Basil’s Cathedral':'聖瓦西里主教座堂','Hermitage Museum':'冬宮博物館','Acropolis':'雅典衛城','Santorini':'聖托里尼','Meteora':'梅黛奧拉','Statue of Liberty':'自由女神像','Grand Canyon':'大峽谷','Golden Gate Bridge':'金門大橋','Niagara Falls':'尼加拉瀑布','CN Tower':'加拿大國家電視塔','Banff National Park':'班夫國家公園','Chichén Itzá':'奇琴伊察','Teotihuacán':'特奧蒂瓦坎','Palacio de Bellas Artes':'美術宮','Christ the Redeemer':'救世基督像','Sugarloaf Mountain':'糖麵包山','Iguazu Falls':'伊瓜蘇瀑布','Iguazú Falls':'伊瓜蘇瀑布','Perito Moreno Glacier':'佩里托莫雷諾冰川','Obelisco':'方尖碑','Machu Picchu':'馬丘比丘','Nazca Lines':'納斯卡線條','Rainbow Mountain':'彩虹山','Pyramids of Giza':'吉薩金字塔','Luxor Temple':'盧克索神廟','Abu Simbel':'阿布辛貝神廟','Table Mountain':'桌山','Cape Point':'好望角角點','Kruger National Park':'克魯格國家公園','Maasai Mara':'馬賽馬拉','Mount Kenya':'肯亞山','Fort Jesus':'耶穌堡','Jemaa el-Fnaa':'德吉瑪廣場','Hassan II Mosque':'哈桑二世清真寺','Chefchaouen':'舍夫沙萬','Sydney Opera House':'悉尼歌劇院','Great Barrier Reef':'大堡礁','Uluru':'烏魯魯','Milford Sound':'米爾福德峽灣','Hobbiton':'哈比村','Aoraki / Mount Cook':'奧拉基／庫克山'};
+const GEO_ZH_TERMS={'France':'法國','Germany':'德國','Canada':'加拿大','Italy':'意大利','Shah Jahan':'沙賈汗','Akbar':'阿克巴','Aurangzeb':'奧朗則布','Babur':'巴布爾','Defence':'防禦','Sports':'運動','Fishing':'釣魚','Theatre':'劇院'};
+function choiceLanguage(value){
+ const original=String(value),prefix=(original.match(/^(?:<img[^>]*>\s*)+/i)||[''])[0],plain=original.replace(/<[^>]*>/g,'').trim();
+ let zh=null,en=null;
+ for(const c of C){if(plain===c.en){zh=c.zh;en=c.en;break;}if(plain===c.ce){zh=c.cz;en=c.ce;break;}if(plain===c.zh){zh=c.zh;en=c.en;break;}}
+ if(!zh)for(const k of Object.keys(CT)){const c=CT[k];if(plain===c[2]+' '+c[1]||plain===c[1]){zh=c[0];en=c[1];break;}}
+ if(!zh&&GEO_ZH_LANDMARKS[plain]){zh=GEO_ZH_LANDMARKS[plain];en=plain;}
+ if(!zh&&GEO_ZH_TERMS[plain]){zh=GEO_ZH_TERMS[plain];en=plain;}
+ if(!zh)return fmt(original); // Numbers, symbols and language-neutral answers.
+ if(S.lang==='zh')return prefix+fmt(zh);
+ if(S.lang==='en')return prefix+fmt(en);
+ return prefix+fmt(zh)+'<span class="en2">'+fmt(en)+'</span>';
+}
+
 function loadQ(){
   G.lock=false;
   const {q,tid}=makeQ();G.q=q;G.tid=tid;
@@ -1310,7 +1327,7 @@ function loadQ(){
   $('#gTok').textContent='🪙 '+S.tok;
   $('#gMascot').innerHTML=mascot('normal',hat());
   $('#say').textContent=pick([w('試一試！','Try this!'),w('慢慢諗！','Take your time!'),w('你一定得！','You can do it!')]);
-  $('#qzh').innerHTML=fmt(q.zh);$('#qen').textContent=S.lang==='zh'?'':q.en;
+  $('#qzh').innerHTML=S.lang==='en'?fmt(q.en):fmt(q.zh);$('#qen').textContent=S.lang==='both'?q.en:'';
   $('#vis').innerHTML=q.v||'';$('#tip').textContent='';$('#next').style.display='none';
   const box=$('#choices');box.innerHTML='';
   G.typed=tid!=='geo'&&(S.diff===3||(S.diff===2&&G.i%2===1));
@@ -1331,7 +1348,7 @@ function loadQ(){
     };submit.onclick=check;input.addEventListener('keydown',e=>{if(e.key==='Enter')check()});box.append(input,submit);input.focus();return;
   }
   const long=q.c.some(x=>String(x).replace(/<[^>]+>/g,'').length>10);
-  q.c.forEach(ch=>{const b=document.createElement('button');b.className='ch'+(long?' sm':'');b.innerHTML=fmt(ch);
+  q.c.forEach(ch=>{const b=document.createElement('button');b.className='ch'+(long?' sm':'');b.innerHTML=choiceLanguage(ch);
     b.onclick=()=>ans(b,String(ch)===String(q.a));box.appendChild(b)});
 }
 function tokenReward(mult,prior){const n=prior[1],acc=n?prior[0]/n:0;const base=[0,8,18,36][S.diff];const factor=n<5?2:acc<.6?1.7:acc<.8?1.25:n>=15?.55:.8;return Math.max(1,Math.round(base*factor*mult+(G.streak>=3?3:0)))}
@@ -1396,13 +1413,16 @@ function openSettings(){
   h+='</div><h3>'+tx('難度','Difficulty')+'</h3><div class="opts">';
   [1,2,3].forEach(d=>h+=`<button class="opt ${S.diff===d?'on':''}" onclick="S.diff=${d};save();openSettings()">${DIFF(d)}</button>`);
   h+='</div><h3>'+tx('語言','Language')+'</h3><div class="opts">';
-  [['both','中英雙語 Both'],['zh','廣東話'],['en','English']].forEach(([k,lb])=>h+=`<button class="opt ${S.lang===k?'on':''}" onclick="S.lang='${k}';save();openSettings()">${lb}</button>`);
+  [['both','中英雙語 Both'],['zh','繁體中文'],['en','English']].forEach(([k,lb])=>h+=`<button class="opt ${S.lang===k?'on':''}" onclick="S.lang='${k}';save();openSettings()">${lb}</button>`);
   h+='</div><h3>'+tx('每局題數','Questions')+'</h3><div class="opts">';
   [5,10,15].forEach(n=>h+=`<button class="opt ${S.n===n?'on':''}" onclick="S.n=${n};save();openSettings()">${n}</button>`);
   h+='</div><h3>'+tx('出發地','Home country')+'</h3><div class="opts">';
   START_IDS.forEach(id=>{const c=C.find(x=>x.id===id);h+=`<button class="opt ${S.home===id?'on':''}" onclick="setHome('${id}')">${flagImg(id,28)} ${tx(c.zh,c.en)}</button>`});
   h+='</div><h3>'+tx('音效','Sound')+'</h3><div class="opts">';
   h+=`<button class="opt ${S.sound?'on':''}" onclick="S.sound=!S.sound;save();openSettings()">${S.sound?'🔊 '+w('開','On'):'🔇 '+w('關','Off')}</button></div>`;
+  h+='<h3>'+tx('家長測試代碼','Parent test code')+'</h3>';
+  h+='<div style="display:flex;gap:10px;flex-wrap:wrap"><input id="parentCode" type="password" inputmode="numeric" autocomplete="off" placeholder="'+w('輸入代碼','Enter code')+'" style="padding:12px;border-radius:12px;flex:1;min-width:120px"><button class="opt" onclick="redeemParentCode()">'+tx('兌換','Redeem')+'</button></div>';
+  h+='<p style="font-size:13px;opacity:.8">'+tx('僅供家長測試使用','For parent testing only')+'</p>';
   h+='<h3>'+tx('家長報告','Parent report')+'</h3>';
   const rows=TOPICS.filter(t=>t.g===S.grade&&!t.id.startsWith('rev'));
   h+=rows.map(t=>{const s=S.st[t.id]||[0,0],p=s[1]?Math.round(s[0]/s[1]*100):-1,col=p<0?'#ccc':p>=80?'#2fb36b':p>=60?'#ffb02e':'#e74c3c';
@@ -1414,6 +1434,14 @@ function setGender(g){S.gender=g;save();openSettings()}
 function setMapMode(m){S.mapMode=m;applyTheme();save();openSettings()}
 function setGrade(g){S.grade=g;rotate();save();openSettings()}
 function setHome(id){S.home=id;here=id;S.loc=id;delete S.un[id];if(!Object.keys(S.un).length&&HOME_NEIGHBOR[id])S.un[HOME_NEIGHBOR[id]]=1;save();openSettings()}
+function redeemParentCode(){
+ const el=$('#parentCode');if(!el)return;
+ if(el.value.trim()==='8088'){
+   S.tok+=100000;save();el.value='';
+   alert(w('已增加 100,000 代幣！','100,000 tokens added!'));
+   openSettings();
+ }else{el.value='';alert(w('代碼不正確','Incorrect code'));}
+}
 function resetAll(){if(!confirm(w('確定清除所有進度？','Clear all progress?')))return;localStorage.removeItem(KEY);location.reload()}
 
 // ========== boot ==========
