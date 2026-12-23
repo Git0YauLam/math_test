@@ -1254,6 +1254,13 @@ function loadQ(){
   // Easy: MC; Medium: alternating MC / typed; Hard: typed answers.
   G.typed=S.diff===3||(S.diff===2&&G.i%2===1);
   if(G.typed){
+    // Comparison questions previously relied on the MC buttons to show candidates.
+    if(/Which number is the (biggest|smallest)/i.test(q.en||'') && q.c){
+      const options=document.createElement('div');
+      options.style.cssText='grid-column:1/-1;width:100%;padding:14px;border:2px solid #32a9bd;border-radius:14px;text-align:center;font-size:clamp(18px,3vw,28px);font-weight:bold;overflow-wrap:anywhere;box-sizing:border-box';
+      options.textContent=q.c.join('   |   ');
+      box.appendChild(options);
+    }
     const input=document.createElement('input');input.type='text';input.className='ch';
     input.style.cssText='width:100%;box-sizing:border-box;text-align:left;cursor:text';
     input.placeholder=w('輸入答案','Type your answer');input.setAttribute('aria-label','Answer');
@@ -1261,8 +1268,11 @@ function loadQ(){
     const submitAnswer=()=>{if(G.lock||!input.value.trim())return;
       const clean=x=>String(x).replace(/<[^>]*>/g,' ').replace(/&[^;]+;/g,' ').replace(/[^\p{L}\p{N}.+\-/%]/gu,'').toLowerCase();
       const actual=clean(input.value),expected=clean(q.a);
-      const numeric=x=>{const v=Number(x.replace(/[^0-9.+-]/g,''));return Number.isFinite(v)?v:null};
-      const correct=actual===expected||(numeric(actual)!==null&&numeric(expected)!==null&&numeric(actual)===numeric(expected));
+      const numeric=x=>/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(x)?Number(x):null;
+      const time=x=>{const m=x.trim().match(/^(\d{1,2}):(\d{1,2})$/);return m&&+m[1]<24&&+m[2]<60?[(+m[1])%12,+m[2]]:null};
+      const t1=time(input.value),t2=time(String(q.a));
+      const sameTime=t1&&t2&&t1[0]===t2[0]&&t1[1]===t2[1]&&/clock show/i.test(q.en||'');
+      const correct=actual===expected||sameTime||(numeric(actual)!==null&&numeric(expected)!==null&&numeric(actual)===numeric(expected));
       input.disabled=true;submit.disabled=true;ans(submit,correct);
     };
     submit.onclick=submitAnswer;input.addEventListener('keydown',e=>{if(e.key==='Enter')submitAnswer()});
