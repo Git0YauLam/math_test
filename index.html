@@ -1127,13 +1127,31 @@ for(let g=1;g<=6;g++)TOPICS.push({id:'rev'+g,g,ic:'📝',zh:`P${g} 綜合溫習`
 
 // ========== state ==========
 const KEY='worldMath_v2';
-const DEF={grade:4,diff:2,lang:'both',n:10,sound:true,gender:'boy',mapMode:'pro',tok:0,un:{},cap:{},souv:{},fed:0,st:{},day:'',home:'hk',loc:'hk',rot:null};
+const DEF={grade:4,diff:2,lang:'both',n:10,sound:true,gender:'boy',mapMode:'pro',tok:0,un:{},cap:{},souv:{},fed:0,st:{},day:'',home:'hk',loc:'hk',rot:null,disabledByGrade:{},geoMathSets:2};
 let S;try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');S=Object.assign({},DEF,saved,{un:Object.assign({},saved.un)})}catch(e){S=Object.assign({},DEF,{un:{}})}
 if(!START_IDS.includes(S.home))S.home='hk';
 if(!['boy','girl'].includes(S.gender))S.gender='boy';
 if(!['pro','cyber'].includes(S.mapMode))S.mapMode='pro';
 if(!Object.keys(S.un).length&&HOME_NEIGHBOR[S.home])S.un[HOME_NEIGHBOR[S.home]]=1;
 
+// Parent topic selections are saved separately for each year level.
+function enabledTopics(grade=S.grade){
+ const disabled=(S.disabledByGrade||{})[grade]||[];
+ return TOPICS.filter(t=>t.g===grade&&!disabled.includes(t.id)&&!t.id.startsWith('rev'));
+}
+function toggleYearTopic(grade,id){
+ S.disabledByGrade=S.disabledByGrade||{};
+ const list=new Set(S.disabledByGrade[grade]||[]);
+ if(list.has(id))list.delete(id);
+ else {
+   if(enabledTopics(grade).length<=1){toast(w('請至少保留一個數學主題。','Keep at least one maths topic enabled.'));return;}
+   list.add(id);
+ }
+ S.disabledByGrade[grade]=[...list];rotate();save();openSettings();
+}
+function resetYearTopics(grade){S.disabledByGrade=S.disabledByGrade||{};delete S.disabledByGrade[grade];rotate();save();openSettings()}
+function geoRemaining(){return Math.max(0,2-Number(S.geoMathSets??2));}
+function geoStatus(){return geoRemaining()===0?w('可以開始地理問答','Geography quiz available'):tx(`再完成 ${geoRemaining()} 局數學題即可解鎖`,`Complete ${geoRemaining()} more maths set(s) to unlock`);}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const applyTheme=()=>document.body.classList.toggle('cyber',S.mapMode==='cyber');
 const DIFF=d=>[w('易','Easy'),w('中','Normal'),w('難','Hard')][d-1];
@@ -1142,7 +1160,7 @@ const open=c=>c.id===S.home||S.un[c.id];
 let G={},walking=false,here='';
 
 function rotate(){
-  const ts=shuffle(TOPICS.filter(t=>t.g===S.grade).map(t=>t.id)),shops={};let i=0;
+  const ts=shuffle(enabledTopics().map(t=>t.id)),shops={};let i=0;
   C.forEach(c=>{shops[c.id]=Array.from({length:5},(_,j)=>ts[(i+j)%ts.length]);i+=5});
   S.rot={grade:S.grade,shops,hot:pick(C.filter(open)).id};save();
 }
@@ -1324,7 +1342,7 @@ function openSpecial(id){
   $('#place').innerHTML=hdr(g?'🌍 '+tx('地理挑戰','Geography quiz'):'✈️ '+tx('環遊世界挑戰','Around the World'),'toMap()')+
   `<div class="qcard"><div style="font-size:90px">${g?'🌍':'✈️'}</div><div class="q">${g?tx('首都、國旗、七大洲','Capitals, flags & continents'):tx(`P${S.grade} 所有題目混合`,`All ${gl}${S.grade} topics mixed`)}</div>
   <div class="qen">${g?w('32 個國家的地理問題！','Geography questions about 32 countries!'):w('代幣 ×2！','Tokens ×2!')}</div>
-  <button class="next" onclick="${g?"startRound(['geo'],1,false)":'startBoss()'}">${w('開始','Start')} ▶</button></div>`;
+  ${g&&geoRemaining()>0?`<div class="info">🔒 ${geoStatus()}</div>`:''}<button class="next" ${g&&geoRemaining()>0?'disabled style="opacity:.45;cursor:not-allowed"':''} onclick="${g?"startRound(['geo'],1,false)":'startBoss()'}">${w('開始','Start')} ▶</button></div>`;
   show('place');
 }
 
@@ -1342,8 +1360,17 @@ function openBag(){
 }
 
 // ========== game ==========
-function startBoss(){startRound(TOPICS.filter(t=>t.g===S.grade).map(t=>t.id),2,true)}
+function startBoss(){startRound(enabledTopics().map(t=>t.id),2,true)}
 function startRound(ids,mult,boss,o={}){
+  // Travel arrival passport questions remain available; the repeatable geography quiz is gated.
+  if(!o.arrive&&ids.length===1&&ids[0]==='geo'&&geoRemaining()>0){
+    toast(geoStatus());openSpecial('geo');return;
+  }
+  if(!o.arrive){
+    const allowed=new Set(enabledTopics().map(t=>t.id));
+    ids=ids.filter(id=>id==='geo'||allowed.has(id));
+    if(!ids.length){toast(w('請在設定中啟用數學主題。','Enable a maths topic in Settings.'));return;}
+  }
   G={ids,mult,boss,i:0,ok:0,earn:0,streak:0,lock:false,n:o.n||S.n,arrive:o.arrive||null,deck:[],lastTid:null,styleCounts:{},askedTexts:new Set()};
   show('game');
   loadQ();
@@ -1369,7 +1396,7 @@ function makeQ(){
         q=geoQ(S.diff,c,S.cap[c.id]?undefined:0);
         tid='geo';
       } else {
-        const poolIds = t < 35 ? G.ids : TOPICS.filter(x=>x.g===S.grade).map(x=>x.id);
+        const poolIds = t < 35 ? G.ids : (G.ids.includes('geo') ? G.ids : enabledTopics().map(x=>x.id));
         tid = t === 0 ? tid0 : pick(poolIds);
         const tp = TOPICS.find(x=>x.id===tid) || TOPICS[0];
         q = tp.gen(S.diff);
@@ -1473,6 +1500,11 @@ function ans(btn,ok){
 function qSafeTip(){return G.q.tip||''}
 function nextQ(){G.i++;if(G.i<G.n)loadQ();else finish()}
 function finish(){
+  // Count only completed sets, not individual questions or abandoned rounds.
+  if(!G.arrive){
+    if(G.ids.length===1&&G.ids[0]==='geo')S.geoMathSets=0;
+    else if(G.ids.length&&G.ids.every(id=>id!=='geo'))S.geoMathSets=Math.min(2,Number(S.geoMathSets??2)+1);
+  }
   $('#bar').style.width='100%';
   const pct=G.ok/G.n,stars=pct>=.9?3:pct>=.6?2:1,arr=G.arrive;
   if(arr){here=arr;if(pct>=.6){S.cap[arr]=1;confetti()}}
@@ -1509,7 +1541,18 @@ function openSettings(){
 
   h+='<h3>'+tx('年級','Grade')+'</h3><div class="opts">';
   for(let g=1;g<=6;g++)h+=`<button class="opt ${S.grade===g?'on':''}" onclick="setGrade(${g})">${gl}${g}</button>`;
-  h+='</div><h3>'+tx('難度','Difficulty')+'</h3><div class="opts">';
+  h+='</div>';
+  h+='<h3>'+tx('家長選擇每個年級的數學主題','Parent: maths topics for each year')+'</h3>';
+  h+='<p style="opacity:.85">'+tx('勾選要練習的主題。關閉的主題不會出現在國家題目、混合練習或世界挑戰。每個年級獨立儲存。','Tick topics to practise. Disabled topics are excluded from country quizzes, mixed practice and the world challenge. Each year is saved separately.')+'</p>';
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">';
+  TOPICS.filter(t=>t.g===S.grade&&!t.id.startsWith('rev')).forEach(t=>{
+    const on=enabledTopics().some(x=>x.id===t.id);
+    h+=`<label style="display:flex;align-items:center;gap:9px;padding:10px;border:2px solid ${on?'#35c9a2':'#7b879e'};border-radius:12px;background:${on?'#103f43':'#252c45'};color:white;cursor:pointer"><input type="checkbox" ${on?'checked':''} onchange="toggleYearTopic(${S.grade},'${t.id}')" style="width:19px;height:19px;accent-color:#2ee0b6">${t.ic} ${tx(t.zh,t.en)}</label>`;
+  });
+  h+='</div><button class="opt" onclick="resetYearTopics(S.grade)" style="margin-top:10px">'+tx('重新啟用本年級所有主題','Enable all topics for this year')+'</button>';
+  h+='<h3>'+tx('地理問答冷卻規則','Geography quiz cooldown')+'</h3><p>'+tx('完成一次地理問答後，必須完成兩局數學題才能再玩。旅行抵達時的護照問答不受限制。','After one geography quiz, finish two maths sets before trying geography again. Passport arrival questions are exempt.')+'</p>';
+  h+='<div class="info">🌍 '+geoStatus()+'</div>';
+  h+='<h3>'+tx('難度','Difficulty')+'</h3><div class="opts">';
   [1,2,3].forEach(d=>h+=`<button class="opt ${S.diff===d?'on':''}" onclick="S.diff=${d};save();openSettings()">${DIFF(d)}</button>`);
   h+='</div><h3>'+tx('語言','Language')+'</h3><div class="opts">';
   [['both','中英雙語 Both'],['zh','繁體中文'],['en','English']].forEach(([k,lb])=>h+=`<button class="opt ${S.lang===k?'on':''}" onclick="S.lang='${k}';save();openSettings()">${lb}</button>`);
