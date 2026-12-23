@@ -748,6 +748,50 @@ function geoQ(d,c,force){
   return{zh:'這是哪個國家的國旗？',en:'Which country has this flag?',v:flag,c:shuffle([c,...oth()].map(nm)),a:nm(c),tip};
 }
 
+// Geography question bank: MC at every difficulty, including landmarks and short history.
+const GEO_FACTS=[
+ {id:'us',zh:'自由女神像是哪個國家送給美國的禮物？',en:'Which country gave the Statue of Liberty to the United States?',opts:['France','Germany','Canada','Italy'],a:'France',tip:'The Statue of Liberty was a gift from France.'},
+ {id:'in',zh:'哪位蒙兀兒皇帝興建了泰姬陵？',en:'Which Mughal emperor commissioned the Taj Mahal?',opts:['Shah Jahan','Akbar','Aurangzeb','Babur'],a:'Shah Jahan',tip:'Shah Jahan built the Taj Mahal in memory of Mumtaz Mahal.'},
+ {id:'cn',zh:'中國長城早期的城牆在秦朝主要用來做甚麼？',en:'What was a main purpose of the early Great Wall fortifications?',opts:['Defence','Sports','Fishing','Theatre'],a:'Defence',tip:'The fortifications were built to defend the northern frontier.'}
+];
+function extraGeoQ(d,c){
+  const all=worldList(),other=shuffle(all.filter(x=>x.id!==c.id));
+  const mode=R(0,3),landmarks=SIGHTS[c.id]||[];
+  if(mode===0&&landmarks.length){
+    const landmark=pick(landmarks),wrong=other.slice(0,3);
+    return {zh:`${landmark} 位於哪個國家或地區？`,en:`Which country or region is ${landmark} in?`,v:'🏛️',c:shuffle([c,...wrong].map(x=>w(x.zh,x.en))),a:w(c.zh,c.en),tip:[`${landmark} 位於 ${c.zh}。`,`${landmark} is in ${c.en}.`],tag:'landmark-country'};
+  }
+  if(mode===1&&landmarks.length){
+    const correct=pick(landmarks),wrong=shuffle(other.flatMap(x=>SIGHTS[x.id]||[])).filter(x=>x!==correct).slice(0,3);
+    return {zh:`以下哪個景點位於${c.zh}？`,en:`Which landmark is in ${c.en}?`,v:'🗺️',c:shuffle([correct,...wrong]),a:correct,tip:[`${correct} 位於${c.zh}。`,`${correct} is in ${c.en}.`],tag:'landmark-choice'};
+  }
+  if(mode===2){
+    const facts=GEO_FACTS.filter(f=>f.id===c.id);
+    if(facts.length){const f=pick(facts);return {zh:f.zh,en:f.en,v:'📜',c:shuffle(f.opts),a:f.a,tip:[f.tip,f.tip],tag:'history'};}
+  }
+  // An additional general knowledge question: country and continent.
+  const ctName=k=>CT[k][2]+' '+w(CT[k][0],CT[k][1]);
+  const wrong=shuffle(Object.keys(CT).filter(k=>k!==c.ct)).slice(0,3);
+  return {zh:`${c.zh} 位於哪個洲？`,en:`Which continent is ${c.en} in?`,v:'🌍',c:shuffle([c.ct,...wrong]).map(ctName),a:ctName(c.ct),tip:[`${c.zh} 位於${CT[c.ct][0]}。`,`${c.en} is in ${CT[c.ct][1]}.`],tag:'continent-general'};
+}
+const geoQOriginal=geoQ;
+geoQ=function(d,c,force){
+  c=c||pick(worldList());
+  if(force!==undefined)return geoQOriginal(d,c,force);
+  return Math.random()<0.55?extraGeoQ(d,c):geoQOriginal(d,c);
+};
+// Normalize free-text answers for all subjects, preserving arithmetic signs for calculations.
+function answerEquivalent(input,expected,aliases=[]){
+ const norm=x=>String(x).normalize('NFKC').toLocaleLowerCase().replace(/<[^>]*>/g,' ').replace(/&[^;]+;/g,' ').replace(/[\s\p{P}\p{S}]/gu,'');
+ const raw=String(expected).trim();
+ if(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:%|\s*\/\s*\d+)?$/.test(raw))return false;
+ const a=norm(input),b=norm(expected);
+ if(a===b)return true;
+ if(aliases.some(x=>norm(x)===a))return true;
+ const variants=[['unitedstates','unitedstate','usa','us','america','美國','美国','美利堅合眾國'],['unitedkingdom','uk','greatbritain','britain','英國','英国'],['southkorea','republicofkorea','korea','南韓','韩国','韓國']];
+ return variants.some(group=>group.includes(a)&&group.includes(b));
+}
+
 // ========== TOPICS ==========
 const TOPICS=[
 {id:'geo',g:0,ic:'🌍',zh:'地理問答',en:'Geography quiz',gen:d=>geoQ(d)},
@@ -1269,7 +1313,7 @@ function loadQ(){
   $('#qzh').innerHTML=fmt(q.zh);$('#qen').textContent=S.lang==='zh'?'':q.en;
   $('#vis').innerHTML=q.v||'';$('#tip').textContent='';$('#next').style.display='none';
   const box=$('#choices');box.innerHTML='';
-  G.typed=S.diff===3||(S.diff===2&&G.i%2===1);
+  G.typed=tid!=='geo'&&(S.diff===3||(S.diff===2&&G.i%2===1));
   if(G.typed){
     if(/Which number is the (biggest|smallest)/i.test(q.en||'')){
       const opts=document.createElement('div');opts.style.cssText='grid-column:1/-1;padding:14px;border:2px solid #32a9bd;border-radius:14px;text-align:center;font-size:24px;overflow-wrap:anywhere';opts.textContent=q.c.join(' | ');box.appendChild(opts);
@@ -1282,7 +1326,7 @@ function loadQ(){
       const num=x=>/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(x)?Number(x):null;
       const time=x=>{const m=String(x).trim().match(/^(\d{1,2}):(\d{1,2})$/);return m&&+m[1]<24&&+m[2]<60?[+m[1]%12,+m[2]]:null};
       const t1=time(input.value),t2=time(q.a);
-      const ok=actual===expected||(/clock show/i.test(q.en||'')&&t1&&t2&&t1[0]===t2[0]&&t1[1]===t2[1])||(num(actual)!==null&&num(expected)!==null&&num(actual)===num(expected));
+      const ok=answerEquivalent(input.value,q.a,q.aliases||[])||actual===expected||(/clock show/i.test(q.en||'')&&t1&&t2&&t1[0]===t2[0]&&t1[1]===t2[1])||(num(actual)!==null&&num(expected)!==null&&num(actual)===num(expected));
       input.disabled=true;submit.disabled=true;ans(submit,ok);
     };submit.onclick=check;input.addEventListener('keydown',e=>{if(e.key==='Enter')check()});box.append(input,submit);input.focus();return;
   }
