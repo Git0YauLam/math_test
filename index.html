@@ -1147,9 +1147,21 @@ function toggleYearTopic(grade,id){
    if(enabledTopics(grade).length<=1){toast(w('請至少保留一個數學主題。','Keep at least one maths topic enabled.'));return;}
    list.add(id);
  }
- S.disabledByGrade[grade]=[...list];rotate();save();openSettings();
+ S.disabledByGrade[grade]=[...list];rotate();save();refreshSettingsInPlace();
 }
-function resetYearTopics(grade){S.disabledByGrade=S.disabledByGrade||{};delete S.disabledByGrade[grade];rotate();save();openSettings()}
+function resetYearTopics(grade){S.disabledByGrade=S.disabledByGrade||{};delete S.disabledByGrade[grade];rotate();save();refreshSettingsInPlace()}
+function refreshSettingsInPlace(){
+ const y=window.scrollY;
+ openSettings();
+ window.scrollTo(0,y);
+ requestAnimationFrame(()=>window.scrollTo(0,y));
+}
+function showGeoLockedNotice(){
+ const remaining=geoRemaining();
+ if(!remaining)return startRound(['geo'],1,false);
+ const text=tx(`🐵🐰 地理問答暫時休息！先完成 ${remaining} 局數學練習，再來探索世界吧！`,`🐵🐰 Geography is taking a break! Complete ${remaining} more maths set${remaining===1?'':'s'} to explore the world again!`);
+ alert(text);
+}
 function geoRemaining(){return Math.max(0,2-Number(S.geoMathSets??2));}
 function geoStatus(){return geoRemaining()===0?w('可以開始地理問答','Geography quiz available'):tx(`再完成 ${geoRemaining()} 局數學題即可解鎖`,`Complete ${geoRemaining()} more maths set(s) to unlock`);}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -1342,7 +1354,7 @@ function openSpecial(id){
   $('#place').innerHTML=hdr(g?'🌍 '+tx('地理挑戰','Geography quiz'):'✈️ '+tx('環遊世界挑戰','Around the World'),'toMap()')+
   `<div class="qcard"><div style="font-size:90px">${g?'🌍':'✈️'}</div><div class="q">${g?tx('首都、國旗、七大洲','Capitals, flags & continents'):tx(`P${S.grade} 所有題目混合`,`All ${gl}${S.grade} topics mixed`)}</div>
   <div class="qen">${g?w('32 個國家的地理問題！','Geography questions about 32 countries!'):w('代幣 ×2！','Tokens ×2!')}</div>
-  ${g&&geoRemaining()>0?`<div class="info">🔒 ${geoStatus()}</div>`:''}<button class="next" ${g&&geoRemaining()>0?'disabled style="opacity:.45;cursor:not-allowed"':''} onclick="${g?"startRound(['geo'],1,false)":'startBoss()'}">${w('開始','Start')} ▶</button></div>`;
+  ${g&&geoRemaining()>0?`<div class="info" style="border:2px solid #e5a321;background:#fff3c4;color:#252036;font-weight:800;padding:16px;border-radius:14px">🔒 ${tx('地理問答暫時鎖定！','Geography quiz is locked!')}<br>${geoStatus()}<br>🐵🐰 ${tx('先完成數學練習，再來玩地理吧！','Practise maths first, then come back for geography!')}</div>`:''}<button class="next" ${g&&geoRemaining()>0?'style="background:#ffd166;color:#17233b;cursor:pointer"':''} onclick="${g?(geoRemaining()>0?'showGeoLockedNotice()':"startRound(['geo'],1,false)"):'startBoss()'}">${g&&geoRemaining()>0?tx('🔒 為甚麼鎖定？','🔒 Why locked?'):w('開始','Start')} ▶</button></div>`;
   show('place');
 }
 
