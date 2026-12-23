@@ -414,11 +414,12 @@ const CT={as:['亞洲','Asia','🌏',74,22],eu:['歐洲','Europe','🏰',53,20],
 
 function ticketPrice(c) {
   if (c.id === S.home) return 0;
-  if (S.home === 'hk') return c.p * 3;
   const [x1, y1] = COORDS[S.home] || HOMES[S.home];
   const [x2, y2] = COORDS[c.id] || [CT[c.ct][3], CT[c.ct][4]];
   const dist = Math.hypot(x2 - x1, y2 - y1);
-  return Math.max(10, Math.min(150, Math.round(dist * 2.1 / 10) * 10)) * 3;
+  // Steeper distance-based pricing: AU to NZ ~800, AU to China ~4000.
+  const referenceDist = Math.hypot(95 - 85, 77 - 68);
+  return Math.max(800, Math.round(800 * Math.pow(dist / referenceDist, 1.6) / 100) * 100);
 }
 
 const worldList=()=>C.filter(c=>c.id!==S.home);
