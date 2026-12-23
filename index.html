@@ -181,9 +181,15 @@ const FR=(n,d)=>`<span class="fr"><b>${n}</b><b>${d}</b></span>`;
 const fmt=s=>String(s).replace(/(\d+)\/(\d+)/g,(m,n,d)=>FR(n,d));
 
 // Difficulty token rewards (hard earns more, easy earns less)
-const DIFF_REWARD = { easy: 1, med: 2, hard: 4 };
-const TICKET_TOKEN_COST = 12;
-const REQUIRED_SETS_FOR_TICKET = 3;
+const DIFF_REWARD = { easy: 5, med: 15, hard: 35 };
+const TICKET_TIERS = {
+  near:  { id: 'near',  zh: '鄰近航線機票代幣', en: 'Near-Home Flight Token',     e: '🛫', cost: 350,   sets: 2, label: '鄰近國家 (數百)' },
+  mid:   { id: 'mid',   zh: '區域航線機票代幣', en: 'Regional Flight Token',      e: '✈️', cost: 2500,  sets: 3, label: '區域航線 (數千)' },
+  far:   { id: 'far',   zh: '跨洲長途機票代幣', en: 'Long-Haul Flight Token',     e: '🌐', cost: 12000, sets: 4, label: '遠程跨洲 (萬級)' },
+  world: { id: 'world', zh: '環球頭等機票代幣', en: 'Round-the-World Token',      e: '🛸', cost: 35000, sets: 4, label: '環球解鎖 (數萬)' }
+};
+const TICKET_TOKEN_COST = TICKET_TIERS.near.cost;
+const REQUIRED_SETS_FOR_TICKET = TICKET_TIERS.near.sets;
 
 const SETS = [
   { id:'addsub', zh:'加減速算', en:'Add & Subtract', ic:'➕' },
@@ -193,10 +199,13 @@ const SETS = [
 ];
 
 const SHOP = [
-  { id:'ticket', rar:'🎟️ 車票代幣 Ticket Token', zh:'環遊車票代幣', en:'Travel Ticket Token', e:'🎟️', cost:TICKET_TOKEN_COST, needsSets:true },
-  { id:'ramen',  rar:'🍜 美食', zh:'拉麵', en:'Ramen', e:'🍜', cost:6 },
-  { id:'sushi',  rar:'🍣 美食', zh:'壽司', en:'Sushi', e:'🍣', cost:8 },
-  { id:'crown',  rar:'👑 珍藏', zh:'賽博皇冠', en:'Cyber Crown', e:'👑', cost:18 }
+  { id:'ticket_near',  tier:'near',  rar:'🛫 鄰近航線 · 數百代幣', zh:'鄰近國家機票代幣', en:'Near-Home Ticket Token',  e:'🛫', cost:350,   needsSets:true, reqSets:2 },
+  { id:'ticket_mid',   tier:'mid',   rar:'✈️ 區域航線 · 數千代幣', zh:'區域航線機票代幣', en:'Regional Ticket Token',   e:'✈️', cost:2500,  needsSets:true, reqSets:3 },
+  { id:'ticket_far',   tier:'far',   rar:'🌐 遠程跨洲 · 萬級代幣', zh:'跨洲長途機票代幣', en:'Long-Haul Ticket Token',  e:'🌐', cost:12000, needsSets:true, reqSets:4 },
+  { id:'ticket_world', tier:'world', rar:'🛸 環球解鎖 · 數萬代幣', zh:'環球機票代票代幣', en:'World Ticket Token',      e:'🛸', cost:35000, needsSets:true, reqSets:4 },
+  { id:'ramen',        rar:'🍜 美食', zh:'拉麵', en:'Ramen', e:'🍜', cost:120 },
+  { id:'sushi',        rar:'🍣 美食', zh:'壽司', en:'Sushi', e:'🍣', cost:450 },
+  { id:'crown',        rar:'👑 珍藏', zh:'賽博皇冠', en:'Cyber Crown', e:'👑', cost:15000 }
 ];
 
 const S = {
@@ -227,25 +236,30 @@ function showScreen(id){
 function clearedSetCount(){
   return SETS.filter(s=>!!S.clearedSets[s.id]).length;
 }
-function canRedeemTicket(){
-  return S.tokens >= TICKET_TOKEN_COST && clearedSetCount() >= REQUIRED_SETS_FOR_TICKET;
+function getTicketTier(tierKey='near'){
+  return TICKET_TIERS[tierKey] || TICKET_TIERS.near;
 }
-function redeemTicket(){
+function canRedeemTicket(tierKey='near'){
+  const t = getTicketTier(tierKey);
+  return S.tokens >= t.cost && clearedSetCount() >= t.sets;
+}
+function redeemTicket(tierKey='near'){
+  const t = getTicketTier(tierKey);
   const c = clearedSetCount();
-  if(c < REQUIRED_SETS_FOR_TICKET){
-    toast(`還需完成 ${REQUIRED_SETS_FOR_TICKET - c} 套數學題組才可兌換車票代幣！`);
+  if(c < t.sets){
+    toast(`還需完成 ${t.sets - c} 套數學題組才可兌換${t.zh}！`);
     return;
   }
-  if(S.tokens < TICKET_TOKEN_COST){
-    toast(`代幣不足！需要 ${TICKET_TOKEN_COST} 枚代幣（現有 ${S.tokens}）。`);
+  if(S.tokens < t.cost){
+    toast(`代幣不足！${t.label}需要 ${t.cost.toLocaleString()} 枚代幣（現有 ${S.tokens.toLocaleString()}）。`);
     return;
   }
-  S.tokens -= TICKET_TOKEN_COST;
+  S.tokens -= t.cost;
   S.tickets += 1;
-  // Reset cleared set progress after redeeming a ticket so the next ticket also demands multiple sets
+  S.owned[t.id] = (S.owned[t.id]||0) + 1;
   S.clearedSets = {};
   save();
-  toast('🎟️ 成功兌換 1 張車票代幣！下一張車票需再完成 3 套題組。');
+  toast(`🎟️ 成功兌換 1 張${t.zh}（${t.cost.toLocaleString()} 🪙）！`);
   renderMap();
   if($('#bag').classList.contains('on')) renderBag();
 }
@@ -261,10 +275,10 @@ function renderTicketBanner(){
       <div>
         <div style="font-weight:900;font-size:15px">🎟️ 車票代幣兌換門檻：完成 ${REQUIRED_SETS_FOR_TICKET} 套數學題組（${c}/${REQUIRED_SETS_FOR_TICKET}）＋ ${TICKET_TOKEN_COST} 代幣</div>
         <div class="set-pills" style="margin-top:6px">${tags}</div>
-        <div style="font-size:12px;opacity:.82;margin-top:4px">代幣收益：簡單 +1 · 中等 +2 · 困難 +4（每套題組需答對 ≥60% 才算完成）</div>
+        <div style="font-size:12px;opacity:.82;margin-top:4px">代幣收益：簡單 +5 · 中等 +15 · 困難 +35 · 航線門檻：鄰近 350 / 區域 2,500 / 遠程 12,000 / 環球 35,000（每套題組需答對 ≥60% 才算完成）</div>
       </div>
       <button class="redeem-btn" type="button" onclick="redeemTicket()" ${canRedeemTicket()?'':'disabled'}>
-        兌換車票 (${S.tokens}/${TICKET_TOKEN_COST})
+        兌換鄰近機票 (${S.tokens.toLocaleString()}/${TICKET_TIERS.near.cost.toLocaleString()})
       </button>
     </div>`;
 }
@@ -434,14 +448,14 @@ function renderBag(){
     ${renderTicketBanner()}
     <div class="grid">
       ${SHOP.map(it=>{
-        const isTicket = it.id==='ticket';
-        const disabled = isTicket ? !canRedeemTicket() : (S.tokens < it.cost);
+        const isTicket = !!it.needsSets;
+        const disabled = isTicket ? !canRedeemTicket(it.tier) : (S.tokens < it.cost);
         return `<div class="item">
           <div class="rar">${it.rar}</div>
           <div class="e">${it.e}</div>
           <div class="zh">${it.zh}</div>
-          <div class="note">${isTicket?`需 ${REQUIRED_SETS_FOR_TICKET} 套題組 + ${it.cost} 🪙`:`${it.cost} 🪙`}</div>
-          <button class="buy" type="button" onclick="${isTicket?'redeemTicket()':`buyItem('${it.id}',${it.cost})`}" ${disabled?'disabled':''}>
+          <div class="note">${isTicket?`需 ${it.reqSets} 套題組 + ${it.cost.toLocaleString()} 🪙`:`${it.cost.toLocaleString()} 🪙`}</div>
+          <button class="buy" type="button" onclick="${isTicket?`redeemTicket('${it.tier}')`:`buyItem('${it.id}',${it.cost})`}" ${disabled?'disabled':''}>
             ${isTicket?'兌換車票':'購買'}
           </button>
         </div>`;
@@ -461,7 +475,7 @@ function renderSettings(){
     <header><h1>⚙️ 設定</h1><button class="pill" type="button" onclick="showScreen('map')">🗺️ 返回</button></header>
     <div class="qcard set">
       <h3>代幣與車票規則</h3>
-      <p class="note">• 簡單題：+1 🪙 ｜ 中等題：+2 🪙 ｜ 困難題：+4 🪙（3 連擊額外 +1 🪙）</p>
+      <p class="note">• 簡單題：+5 🪙 ｜ 中等題：+15 🪙 ｜ 困難題：+35 🪙（鄰近機票 350 · 區域 2,500 · 遠程 12,000 · 環球 35,000）</p>
       <p class="note">• 兌換 1 張車票代幣需同時滿足：完成 ${REQUIRED_SETS_FOR_TICKET} 套不同數學題組（每套答對 ≥60%）及擁有 ${TICKET_TOKEN_COST} 🪙。</p>
       <button class="opt" type="button" onclick="if(confirm('重設進度？')){localStorage.removeItem('math_cyber_v2');location.reload();}">重設進度</button>
     </div>`;
