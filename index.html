@@ -170,14 +170,14 @@ body.cyber .big{color:#00f5d4}
     
 
 .photo-frame{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.94);color:#2d2357;border-radius:18px;padding:10px 14px;margin:10px 0 14px;box-shadow:0 6px 18px rgba(0,0,0,.18);border:2px solid rgba(0,245,212,.35)}
-.photo-frame img.thumb{width:76px;height:76px;object-fit:cover;border-radius:14px;border:2px solid #ffd23f;flex-shrink:0}
+.photo-frame img.thumb{width:76px;height:76px;object-fit:contain;background:#eaf2fa;border-radius:14px;border:2px solid #ffd23f;flex-shrink:0}
 .photo-frame .meta{flex:1;min-width:0}
 .photo-frame .title{font-weight:900;font-size:16px}
 .photo-frame .sub{font-size:13px;opacity:.78;margin-top:2px}
 .photo-frame .open-btn{border:none;border-radius:12px;padding:8px 12px;font-weight:800;background:#ffd23f;color:#2d2357;white-space:nowrap}
 .photo-modal{position:fixed;inset:0;background:rgba(4,10,24,.82);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:200;padding:18px}
 .photo-modal.on{display:flex}
-.photo-modal .box{background:#0b152e;color:#e6f1ff;border:1px solid rgba(0,245,212,.45);border-radius:22px;padding:16px;max-width:760px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.photo-modal .box{max-height:95dvh;overflow-y:auto;background:#0b152e;color:#e6f1ff;border:1px solid rgba(0,245,212,.45);border-radius:22px;padding:16px;max-width:760px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.6)}
 .photo-modal img{max-width:100%;max-height:70vh;border-radius:14px;display:block;margin:0 auto 12px}
 
 </style>
@@ -1436,9 +1436,10 @@ function setGrade(g){S.grade=g;rotate();save();openSettings()}
 function setHome(id){S.home=id;here=id;S.loc=id;delete S.un[id];if(!Object.keys(S.un).length&&HOME_NEIGHBOR[id])S.un[HOME_NEIGHBOR[id]]=1;save();openSettings()}
 function redeemParentCode(){
  const el=$('#parentCode');if(!el)return;
- if(el.value.trim()==='8088'){
-   S.tok+=100000;save();el.value='';
-   alert(w('已增加 100,000 代幣！','100,000 tokens added!'));
+ const amount=el.value.trim()==='8088'?100000:el.value.trim()==='1011'?1000:0;
+ if(amount){
+   S.tok+=amount;save();el.value='';
+   alert(w('已增加 '+amount.toLocaleString()+' 代幣！',amount.toLocaleString()+' tokens added!'));
    openSettings();
  }else{el.value='';alert(w('代碼不正確','Incorrect code'));}
 }
@@ -1616,7 +1617,7 @@ function sightPostcard(id,i){
   return `<div style="border-radius:18px;overflow:hidden;background:linear-gradient(135deg,${theme[0]},${theme[1]});padding:18px;color:#1c2941;text-align:center">
     <div style="font-size:44px">${theme[2]} ${c.fl} 📸</div>
     <div style="font-size:clamp(19px,4vw,29px);font-weight:900;margin:8px 0">${name}</div>
-    <img src="${photo}" alt="Family travel memory" style="display:block;width:min(100%,600px);max-height:400px;object-fit:cover;border:7px solid white;border-radius:16px;margin:10px auto;box-shadow:0 8px 20px #3455" />
+    <img src="${photo}" alt="Family travel memory" style="display:block;width:auto;max-width:100%;height:auto;max-height:min(68vh,720px);object-fit:contain;border:7px solid white;border-radius:16px;margin:10px auto;box-shadow:0 8px 20px #3455" />
     <div style="font-size:16px;font-weight:bold">${w('我們的旅遊紀念相片','Our travel memory')} · ${tx(c.zh,c.en)}</div>
     <div style="font-size:12px;margin-top:7px">${LANDMARK_PHOTOS[id+':'+i]?w('景點旅遊插畫','Landmark travel illustration'):w('紀念拼貼相片','Illustrated souvenir postcard')}</div>
   </div>`;
