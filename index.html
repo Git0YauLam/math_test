@@ -412,14 +412,7 @@ const COORDS={
 };
 const CT={as:['亞洲','Asia','🌏',74,22],eu:['歐洲','Europe','🏰',53,20],af:['非洲','Africa','🦒',55,50],na:['北美洲','North America','🗽',22,27],sa:['南美洲','South America','🦙',33,62],oc:['大洋洲','Oceania','🦘',93,78]};
 
-function ticketPrice(c) {
-  if(c.id===S.home)return 0;
-  const [x1,y1]=COORDS[S.home]||HOMES[S.home];
-  const [x2,y2]=COORDS[c.id]||[CT[c.ct][3],CT[c.ct][4]];
-  const dist=Math.hypot(x2-x1,y2-y1);
-  const ref=Math.hypot(10,9);
-  return Math.max(800,Math.round(800*Math.pow(dist/ref,1.6)/100)*100);
-}
+function ticketPrice(c){if(c.id===S.home)return 0;const [x,y]=COORDS[S.home]||HOMES[S.home];const [u,v]=COORDS[c.id]||[CT[c.ct][3],CT[c.ct][4]];return Math.max(800,Math.round(800*Math.pow(Math.hypot(x-u,y-v)/Math.hypot(10,9),1.6)/100)*100)}
 
 const worldList=()=>C.filter(c=>c.id!==S.home);
 const getPins=()=>{const hc=C.find(x=>x.id===S.home)||C[0],[hx,hy]=HOMES[hc.id]||[82,40];return[
@@ -428,6 +421,16 @@ const getPins=()=>{const hc=C.find(x=>x.id===S.home)||C[0],[hx,hy]=HOMES[hc.id]|
   {id:'geo',ic:'🌍',zh:'地理挑戰',en:'Geography quiz',x:40,y:40,t:'sp'},
   {id:'boss',ic:'✈️',zh:'環遊世界挑戰',en:'Around the World',x:70,y:70,t:'boss'}]};
 const SOUV=20,FOODP=6;
+const SHOP_EXTRAS={"hk": ["Star Ferry model;Jade charm;Victoria Harbour postcard;Mini lion dance mask", "Pineapple bun;Dim sum;Milk tea;Wonton noodles"], "cn": ["Silk fan;Paper lantern;Calligraphy brush;Great Wall model", "Peking duck;Hot pot;Mapo tofu;Scallion pancakes"], "jp": ["Daruma doll;Maneki-neko;Origami set;Cherry blossom fan", "Ramen;Takoyaki;Tempura;Mochi"], "kr": ["Hanbok keyring;Korean fan;N Seoul Tower model;Traditional mask", "Bibimbap;Tteokbokki;Kimchi;Bulgogi"], "th": ["Elephant figurine;Thai silk scarf;Tuk-tuk model;Lotus candle", "Tom yum;Green curry;Mango sticky rice;Som tam"], "sg": ["Marina Bay postcard;Orchid magnet;Merlion keyring;Peranakan tile", "Laksa;Chilli crab;Kaya toast;Satay"], "my": ["Batik scarf;Pewter cup;Wau kite;Twin Towers model", "Roti canai;Char kway teow;Satay;Laksa"], "vn": ["Conical hat;Lacquer box;Lantern;Water puppet", "Pho;Spring rolls;Bun cha;Vietnamese coffee"], "ph": ["Jeepney model;Woven fan;Shell necklace;Pearl keyring", "Adobo;Sinigang;Halo-halo;Lechon"], "in": ["Mini Taj Mahal;Brass elephant;Block-print scarf;Spice box", "Biryani;Samosa;Dosa;Butter chicken"], "ae": ["Camel figurine;Dallah coffee pot;Desert magnet;Burj Khalifa model", "Luqaimat;Machboos;Harees;Dates"], "tr": ["Evil eye charm;Iznik tile;Turkish lamp;Mini carpet", "Baklava;Simit;Lahmacun;Turkish delight"], "uk": ["Red bus model;Phone booth keyring;Big Ben model;Tea tin", "Scones;Sunday roast;Shepherd’s pie;Cornish pasty"], "fr": ["Eiffel keyring;Lavender sachet;Beret;Perfume miniature", "Macarons;Crêpes;Ratatouille;Baguette"], "de": ["Cuckoo clock;Beer stein;Berlin bear;Mini nutcracker", "Bratwurst;Schnitzel;Black Forest cake;Currywurst"], "it": ["Venetian mask;Pisa tower model;Murano glass;Espresso cup", "Pasta carbonara;Gelato;Risotto;Tiramisu"], "es": ["Castanets;Spanish fan;Mosaic magnet;Mini guitar", "Churros;Tortilla española;Gazpacho;Patatas bravas"], "ch": ["Swiss cowbell;Pocket knife model;Alpine postcard;Swiss watch keyring", "Rösti;Chocolate;Raclette;Bircher muesli"], "nl": ["Wooden clogs;Windmill model;Delft tile;Tulip bulbs", "Stroopwafel;Poffertjes;Bitterballen;Herring"], "ru": ["Painted spoon;Samovar miniature;Fabergé-style egg;Khokhloma box", "Pelmeni;Blini;Pirozhki;Beef stroganoff"], "gr": ["Owl figurine;Olive soap;Greek pottery;Acropolis model", "Souvlaki;Moussaka;Spanakopita;Baklava"], "us": ["Route 66 magnet;Baseball cap;NYC taxi model;National park postcard", "Hot dog;Apple pie;Barbecue ribs;Clam chowder"], "ca": ["Maple leaf pin;Moose plush;Inukshuk model;Hockey puck", "Poutine;Butter tart;Nanaimo bar;Tourtière"], "mx": ["Sombrero keyring;Alebrije figurine;Talavera tile;Mini maraca", "Tamales;Enchiladas;Pozole;Churros"], "br": ["Carnival mask;Christ statue model;Havaianas keyring;Toucan plush", "Pão de queijo;Brigadeiro;Coxinha;Açaí bowl"], "ar": ["Mate cup;Tango magnet;Gaucho hat;Obelisk model", "Empanadas;Asado;Alfajores;Choripán"], "pe": ["Alpaca plush;Andean textile;Machu Picchu model;Pan flute", "Ceviche;Lomo saltado;Aji de gallina;Anticuchos"], "eg": ["Pyramid model;Papyrus scroll;Scarab charm;Sphinx figurine", "Koshari;Ful medames;Taameya;Basbousa"], "za": ["Beaded bracelet;Protea magnet;Safari animal plush;Rooibos tea tin", "Bobotie;Biltong;Bunny chow;Malva pudding"], "ke": ["Maasai beadwork;Safari hat;Wooden giraffe;Kitenge cloth", "Ugali;Nyama choma;Sukuma wiki;Mandazi"], "ma": ["Tagine pot model;Leather slippers;Mosaic coaster;Brass lantern", "Couscous;Harira;Pastilla;Mint tea"], "au": ["Koala plush;Boomerang souvenir;Opera House model;Wombat keyring", "Lamington;Vegemite toast;Pavlova;Barramundi"], "nz": ["Kiwi bird plush;Pounamu-style pendant;Silver fern pin;Hobbiton postcard", "Hāngī;Pavlova;Hokey pokey ice cream;Whitebait fritters"]};
+const SOUV_PRICES=[40,100,220,450,900],FOOD_PRICES=[15,30,60,100,160];
+function shopItems(c,type){
+  const base=type==='s'?{icon:c.se,zh:c.sz,en:c.sen}:{icon:c.fe,zh:c.fz,en:c.fen};
+  const names=(SHOP_EXTRAS[c.id]||['','',''])[type==='s'?0:1].split(';');
+  const icons=type==='s'?['🎁','🧸','🎨','🏺','🏆']:['🍽️','🥘','🍲','🥟','🍰'];
+  return [base,...names.map((name,i)=>({icon:icons[i+1],zh:name,en:name}))];
+}
+function ownedSouv(id,i){return !!(S.souv[id+':'+i]||(i===0&&S.souv[id]));}
+
 
 function buildMapSVG(mode){
   const isCyber = mode === 'cyber';
@@ -998,7 +1001,7 @@ let G={},walking=false,here='';
 
 function rotate(){
   const ts=shuffle(TOPICS.filter(t=>t.g===S.grade).map(t=>t.id)),shops={};let i=0;
-  C.forEach(c=>{shops[c.id]=[ts[i%ts.length],ts[(i+1)%ts.length]];i+=2});
+  C.forEach(c=>{shops[c.id]=Array.from({length:5},(_,j)=>ts[(i+j)%ts.length]);i+=5});
   S.rot={grade:S.grade,shops,hot:pick(C.filter(open)).id};save();
 }
 
@@ -1141,24 +1144,39 @@ function openCountry(id){
   let h=hdr(`${flagImg(c.id)} ${tx(c.zh,c.en)}`,home?'toMap()':`openCont('${c.ct}')`);
   h+=`<div class="talk">${mascot('happy',hat())}<div class="bubble">“${c.hi}!” ${home?w('返到屋企啦！','Welcome home!'):w('歡迎來到'+c.zh+'！','Welcome to '+c.en+'!')}</div></div>`;
   if(!home)h+=`<div class="chips" style="margin-top:12px"><span class="chip">🏛️ ${w('首都','Capital')}: ${w(c.cz,c.ce)}</span><span class="chip">${CT[c.ct][2]} ${w(CT[c.ct][0],CT[c.ct][1])}</span><span class="chip">🛂 ${S.cap[id]?'✔':'❓'}</span></div>`;
-  h+=`<div class="info">${hot?'🔥 '+w('特別獎勵：代幣 ×2！','Bonus: tokens ×2!')+'<br>':''}${w('揀一個題目。每答啱一題得','Pick a topic. Each correct answer earns')} ${w('按難度和熟練度計算','based on difficulty and topic mastery')} 🪙</div><div class="grid">`;
+  h+=`<div class="info">${hot?'🔥 '+w('特別獎勵：代幣 ×2！','Bonus: tokens ×2!')+'<br>':''}${w('揀一個題目。每答啱一題得','Pick a topic. Each correct answer earns')} ${S.diff*m} 🪙</div><div class="grid">`;
   ids.forEach(tid=>{const t=TOPICS.find(x=>x.id===tid);if(!t)return;const s=S.st[tid];
     h+=`<button class="card" onclick="startRound(['${tid}'],${m},false)"><div class="ic">${t.ic}</div><div class="zh">${tx(t.zh,t.en)}</div><div class="st">${s&&s[1]?'✔ '+Math.round(s[0]/s[1]*100)+'%':'NEW ✨'}</div></button>`});
   h+=`<button class="card mix" onclick="startRound(${JSON.stringify(ids).replace(/"/g,"'")},${m},false)"><div class="ic">🎲</div><div class="zh">${tx('兩樣混合','Mix both')}</div></button></div>`;
-  const own=S.souv[id];
-  h+=`<div class="info">🛍️ ${w('當地特產','Local shop')}</div><div class="grid">
-   <div class="item"><span class="rar">${w('紀念品','Souvenir')}</span><div class="e">${c.se}</div><div class="zh">${tx(c.sz,c.sen)}</div><button class="buy ${own?'own':''}" onclick="buySouv('${id}')">${own?'✔ '+w('已擁有','Owned'):'🪙 '+SOUV}</button></div>
-   <div class="item"><span class="rar" style="background:#ff7b54">${w('當地美食','Local food')}</span><div class="e">${c.fe}</div><div class="zh">${tx(c.fz,c.fen)}</div><button class="buy" onclick="buyFood('${id}')">🪙 ${FOODP}</button></div></div>`;
+  h+=`<div class="info">🎁 ${w('當地紀念品：收集全部五款！','Local souvenirs: collect all five!')}</div><div class="grid">`;
+  shopItems(c,'s').forEach((item,i)=>{const own=ownedSouv(id,i),price=SOUV_PRICES[i];
+    h+=`<div class="item"><span class="rar">${w('紀念品','Souvenir')} ${i+1}/5</span><div class="e">${item.icon}</div><div class="zh">${tx(item.zh,item.en)}</div><button class="buy ${own?'own':''}" onclick="buySouv('${id}',${i})">${own?'✔ '+w('已擁有','Owned'):'🪙 '+price}</button></div>`;
+  });
+  h+=`</div><div class="info">🍽️ ${w('當地美食：試齊五款！','Local foods: try all five!')}</div><div class="grid">`;
+  shopItems(c,'f').forEach((item,i)=>{const price=FOOD_PRICES[i],eaten=!!S.foods?.[id+':'+i];
+    h+=`<div class="item"><span class="rar">${w('當地美食','Local food')} ${i+1}/5</span><div class="e">${item.icon}</div><div class="zh">${tx(item.zh,item.en)}</div><button class="buy ${eaten?'own':''}" onclick="buyFood('${id}',${i})">${eaten?'✔ '+w('已試過','Tried'):'🪙 '+price}</button></div>`;
+  });
+  h+='</div>';
   $('#place').innerHTML=h;show('place');
 }
 function noMoney(){toast(w('代幣不夠！去答題賺代幣吧！','Not enough tokens! Answer questions to earn more!'))}
 
-function buySouv(id){if(S.souv[id])return;const c=C.find(x=>x.id===id);if(S.tok<SOUV)return noMoney();
-  S.tok-=SOUV;S.souv[id]=1;save();beep(true);confetti();toast(`${c.se} ${w('買到'+c.sz+'！','You got: '+c.sen+'!')}`);openCountry(id)}
-function buyFood(id){const c=C.find(x=>x.id===id);if(S.tok<FOODP)return noMoney();
-  S.tok-=FOODP;S.fed++;save();beep(true);
-  if(S.fed%5===0){confetti();toast(`🎉 ${charName()} ${w('升級','Level up')} Lv.${lv()} ${hat()}`)}else toast(`${c.fe} ${w(charName()+' 好開心！',charInfo().nameEn+' loves it!')}`);
-  openCountry(id)}
+function buySouv(id,i=0){
+  if(ownedSouv(id,i))return;
+  const c=C.find(x=>x.id===id),item=shopItems(c,'s')[i],price=SOUV_PRICES[i];
+  if(S.tok<price)return noMoney();
+  S.tok-=price;S.souv[id+':'+i]=1;save();beep(true);confetti();
+  toast(`${item.icon} ${w('買到 '+item.zh+'！','Collected '+item.en+'!')}`);openCountry(id);
+}
+function buyFood(id,i=0){
+  const c=C.find(x=>x.id===id),item=shopItems(c,'f')[i],price=FOOD_PRICES[i];
+  S.foods=S.foods||{};if(S.foods[id+':'+i])return;
+  if(S.tok<price)return noMoney();
+  S.tok-=price;S.foods[id+':'+i]=1;S.fed++;save();beep(true);
+  if(S.fed%5===0){confetti();toast(`🎉 ${charName()} ${w('升級','Level up')} Lv.${lv()} ${hat()}`)}
+  else toast(`${item.icon} ${w('試咗 '+item.zh+'！','Tried '+item.en+'!')}`);
+  openCountry(id);
+}
 function openSpecial(id){
   const g=id==='geo',gl=S.lang==='en'?'Year ':'P';
   $('#place').innerHTML=hdr(g?'🌍 '+tx('地理挑戰','Geography quiz'):'✈️ '+tx('環遊世界挑戰','Around the World'),'toMap()')+
@@ -1176,8 +1194,8 @@ function openBag(){
   <div class="qen">${w(`再買 ${left} 樣當地美食就升級，有新帽！`,`Buy ${left} more local foods to level up and get a new hat!`)}</div></div>
   <div class="qcard"><div class="q">🛂 ${tx('護照印章','Passport stamps')} ${Object.keys(S.cap).length} / ${worldList().length}</div>
   <div class="stickers">${worldList().map(c=>S.cap[c.id]?`<div class="stk">${flagImg(c.id,80)}<small>${w(c.cz,c.ce)}</small></div>`:S.un[c.id]?`<div class="stk">${flagImg(c.id,80)}<small>❓</small></div>`:`<div class="stk lock">${flagImg(c.id,80)}<small>${sm(c)}</small></div>`).join('')}</div></div>
-  <div class="qcard"><div class="q">🎁 ${tx('紀念品','Souvenirs')} ${C.filter(c=>S.souv[c.id]).length} / ${C.length}</div>
-  <div class="stickers">${C.map(c=>S.souv[c.id]?`<div class="stk">${c.se}<small>${S.lang==='en'?c.sen:c.sz}</small></div>`:`<div class="stk lock">❓<small>${flagImg(c.id,40)}</small></div>`).join('')}</div></div>`;
+  <div class="qcard"><div class="q">🎁 ${tx('紀念品收藏','Souvenir collection')} ${C.reduce((n,c)=>n+shopItems(c,'s').filter((_,i)=>ownedSouv(c.id,i)).length,0)} / ${C.length*5}</div>
+  <div class="stickers">${C.flatMap(c=>shopItems(c,'s').map((item,i)=>ownedSouv(c.id,i)?`<div class="stk">${item.icon}<small>${tx(item.zh,item.en)}</small></div>`:`<div class="stk lock">❓<small>${flagImg(c.id,40)} ${i+1}/5</small></div>`)).join('')}</div></div>`;
   show('bag');
 }
 
@@ -1251,50 +1269,34 @@ function loadQ(){
   $('#qzh').innerHTML=fmt(q.zh);$('#qen').textContent=S.lang==='zh'?'':q.en;
   $('#vis').innerHTML=q.v||'';$('#tip').textContent='';$('#next').style.display='none';
   const box=$('#choices');box.innerHTML='';
-  // Easy: MC; Medium: alternating MC / typed; Hard: typed answers.
   G.typed=S.diff===3||(S.diff===2&&G.i%2===1);
   if(G.typed){
-    // Comparison questions previously relied on the MC buttons to show candidates.
-    if(/Which number is the (biggest|smallest)/i.test(q.en||'') && q.c){
-      const options=document.createElement('div');
-      options.style.cssText='grid-column:1/-1;width:100%;padding:14px;border:2px solid #32a9bd;border-radius:14px;text-align:center;font-size:clamp(18px,3vw,28px);font-weight:bold;overflow-wrap:anywhere;box-sizing:border-box';
-      options.textContent=q.c.join('   |   ');
-      box.appendChild(options);
+    if(/Which number is the (biggest|smallest)/i.test(q.en||'')){
+      const opts=document.createElement('div');opts.style.cssText='grid-column:1/-1;padding:14px;border:2px solid #32a9bd;border-radius:14px;text-align:center;font-size:24px;overflow-wrap:anywhere';opts.textContent=q.c.join(' | ');box.appendChild(opts);
     }
-    const input=document.createElement('input');input.type='text';input.className='ch';
-    input.style.cssText='width:100%;box-sizing:border-box;text-align:left;cursor:text';
-    input.placeholder=w('輸入答案','Type your answer');input.setAttribute('aria-label','Answer');
+    const input=document.createElement('input');input.type='text';input.className='ch';input.style.cssText='width:100%;box-sizing:border-box;text-align:left;cursor:text';input.placeholder=w('輸入答案','Type your answer');
     const submit=document.createElement('button');submit.className='ch';submit.textContent=w('提交答案','Submit answer');
-    const submitAnswer=()=>{if(G.lock||!input.value.trim())return;
+    const check=()=>{if(G.lock||!input.value.trim())return;
       const clean=x=>String(x).replace(/<[^>]*>/g,' ').replace(/&[^;]+;/g,' ').replace(/[^\p{L}\p{N}.+\-/%]/gu,'').toLowerCase();
       const actual=clean(input.value),expected=clean(q.a);
-      const numeric=x=>/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(x)?Number(x):null;
-      const time=x=>{const m=x.trim().match(/^(\d{1,2}):(\d{1,2})$/);return m&&+m[1]<24&&+m[2]<60?[(+m[1])%12,+m[2]]:null};
-      const t1=time(input.value),t2=time(String(q.a));
-      const sameTime=t1&&t2&&t1[0]===t2[0]&&t1[1]===t2[1]&&/clock show/i.test(q.en||'');
-      const correct=actual===expected||sameTime||(numeric(actual)!==null&&numeric(expected)!==null&&numeric(actual)===numeric(expected));
-      input.disabled=true;submit.disabled=true;ans(submit,correct);
-    };
-    submit.onclick=submitAnswer;input.addEventListener('keydown',e=>{if(e.key==='Enter')submitAnswer()});
-    box.append(input,submit);input.focus();return;
+      const num=x=>/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(x)?Number(x):null;
+      const time=x=>{const m=String(x).trim().match(/^(\d{1,2}):(\d{1,2})$/);return m&&+m[1]<24&&+m[2]<60?[+m[1]%12,+m[2]]:null};
+      const t1=time(input.value),t2=time(q.a);
+      const ok=actual===expected||(/clock show/i.test(q.en||'')&&t1&&t2&&t1[0]===t2[0]&&t1[1]===t2[1])||(num(actual)!==null&&num(expected)!==null&&num(actual)===num(expected));
+      input.disabled=true;submit.disabled=true;ans(submit,ok);
+    };submit.onclick=check;input.addEventListener('keydown',e=>{if(e.key==='Enter')check()});box.append(input,submit);input.focus();return;
   }
   const long=q.c.some(x=>String(x).replace(/<[^>]+>/g,'').length>10);
   q.c.forEach(ch=>{const b=document.createElement('button');b.className='ch'+(long?' sm':'');b.innerHTML=fmt(ch);
     b.onclick=()=>ans(b,String(ch)===String(q.a));box.appendChild(b)});
 }
-function tokenReward(tid,mult,prior){
-  const attempts=prior[1],accuracy=attempts?prior[0]/attempts:0;
-  const base=[0,8,18,36][S.diff];
-  // New / under-practised / struggling topics earn more; mastered topics taper.
-  const factor=attempts<5?2:accuracy<0.6?1.7:accuracy<0.8?1.25:attempts>=15?0.55:0.8;
-  return Math.max(1,Math.round(base*factor*mult+(G.streak>=3?3:0)));
-}
+function tokenReward(mult,prior){const n=prior[1],acc=n?prior[0]/n:0;const base=[0,8,18,36][S.diff];const factor=n<5?2:acc<.6?1.7:acc<.8?1.25:n>=15?.55:.8;return Math.max(1,Math.round(base*factor*mult+(G.streak>=3?3:0)))}
 function ans(btn,ok){
   if(G.lock)return;G.lock=true;
   document.querySelectorAll('#choices .ch').forEach(b=>b.disabled=true);
-  const s=S.st[G.tid]=S.st[G.tid]||[0,0];const prior=[s[0],s[1]];s[1]++;
+  const s=S.st[G.tid]=S.st[G.tid]||[0,0];const prior=[...s];s[1]++;
   if(ok){
-    s[0]++;G.ok++;G.streak++;const add=tokenReward(G.tid,G.mult,prior); G.earn+=add;S.tok+=add;
+    s[0]++;G.ok++;G.streak++;const add=tokenReward(G.mult,prior);G.earn+=add;S.tok+=add;
     btn.classList.add('ok');beep(true);fly('+'+add+' 🪙',btn);
     $('#gMascot').innerHTML=mascot('happy',hat());
     $('#say').textContent=pick([w('叻！','Awesome!'),w('答啱啦！','Spot on!'),w('好勁！','Super!')]);
@@ -1372,7 +1374,7 @@ function resetAll(){if(!confirm(w('確定清除所有進度？','Clear all progr
 
 // ========== boot ==========
 applyTheme();
-if(!S.rot||S.rot.grade!==S.grade)rotate();
+if(!S.rot||S.rot.grade!==S.grade||Object.values(S.rot.shops||{})[0]?.length!==5)rotate();
 here=S.home;
 renderMap();
 
