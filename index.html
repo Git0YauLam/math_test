@@ -1388,8 +1388,8 @@ function openPerfectPhoto(){
     m.className = 'photo-modal';
     m.innerHTML = `<div class="box">
       <img src="${PERFECT_PHOTO_FULL}" alt="Perfect Picture / 精選相片">
-      <div style="font-weight:900;font-size:17px;margin-bottom:10px">🐒 禧禧 &amp; 🐰 晴晴 · 環遊世界精選相片</div>
-      <button class="next" type="button" onclick="closePerfectPhoto()">關閉 Close</button>
+      <div style="font-weight:900;font-size:17px;margin-bottom:10px">${w('🐒 禧禧與🐰 晴晴 · 環遊世界精選相片','Monkey & Bunny · World travel memories')}</div>
+      <button class="next" type="button" onclick="closePerfectPhoto()">${w('關閉','Close')}</button>
     </div>`;
     m.addEventListener('click', e => { if(e.target === m) closePerfectPhoto(); });
     document.body.appendChild(m);
@@ -1404,10 +1404,10 @@ function perfectPhotoCard(){
   return `<div class="photo-frame">
     <img class="thumb" src="${PERFECT_PHOTO_AVATAR}" alt="Avatar">
     <div class="meta">
-      <div class="title">📸 精選相片 · Perfect Picture</div>
-      <div class="sub">🐒 禧禧 &amp; 🐰 晴晴的旅途紀念相片</div>
+      <div class="title">📸 ${w('精選相片','Perfect Picture')}</div>
+      <div class="sub">${w('🐒 禧禧與🐰 晴晴的旅途紀念相片','Travel memories with our monkey and bunny friends')}</div>
     </div>
-    <button class="open-btn" type="button" onclick="openPerfectPhoto()">查看 View</button>
+    <button class="open-btn" type="button" onclick="openPerfectPhoto()">${w('查看','View')}</button>
   </div>`;
 }
 
@@ -1426,6 +1426,52 @@ function perfectPhotoCard(){
     };
   }
 })();
+
+
+// Sightseeing photo album: three landmarks per country, saved in local progress.
+const SIGHTS = {"hk": ["Victoria Peak", "Star Ferry Pier", "Tian Tan Buddha"], "cn": ["Great Wall", "Forbidden City", "Terracotta Army"], "jp": ["Mount Fuji", "Fushimi Inari Shrine", "Tokyo Skytree"], "kr": ["Gyeongbokgung Palace", "N Seoul Tower", "Bukchon Hanok Village"], "th": ["Grand Palace", "Wat Arun", "Ayutthaya"], "sg": ["Gardens by the Bay", "Marina Bay Sands", "Singapore Botanic Gardens"], "my": ["Petronas Twin Towers", "Batu Caves", "George Town"], "vn": ["Ha Long Bay", "Hoi An Ancient Town", "Temple of Literature"], "ph": ["Chocolate Hills", "Intramuros", "Mayon Volcano"], "in": ["Taj Mahal", "Amber Fort", "Gateway of India"], "ae": ["Burj Khalifa", "Sheikh Zayed Grand Mosque", "Palm Jumeirah"], "tr": ["Hagia Sophia", "Cappadocia", "Pamukkale"], "uk": ["Big Ben", "Tower Bridge", "Stonehenge"], "fr": ["Eiffel Tower", "Louvre Museum", "Mont Saint-Michel"], "de": ["Brandenburg Gate", "Neuschwanstein Castle", "Cologne Cathedral"], "it": ["Colosseum", "Leaning Tower of Pisa", "Venice Grand Canal"], "es": ["Sagrada Família", "Alhambra", "Park Güell"], "ch": ["Matterhorn", "Chapel Bridge", "Jungfraujoch"], "nl": ["Amsterdam Canals", "Kinderdijk Windmills", "Keukenhof"], "ru": ["Red Square", "Saint Basil’s Cathedral", "Hermitage Museum"], "gr": ["Acropolis", "Santorini", "Meteora"], "us": ["Statue of Liberty", "Grand Canyon", "Golden Gate Bridge"], "ca": ["Niagara Falls", "CN Tower", "Banff National Park"], "mx": ["Chichén Itzá", "Teotihuacán", "Palacio de Bellas Artes"], "br": ["Christ the Redeemer", "Sugarloaf Mountain", "Iguazu Falls"], "ar": ["Iguazú Falls", "Perito Moreno Glacier", "Obelisco"], "pe": ["Machu Picchu", "Nazca Lines", "Rainbow Mountain"], "eg": ["Pyramids of Giza", "Luxor Temple", "Abu Simbel"], "za": ["Table Mountain", "Cape Point", "Kruger National Park"], "ke": ["Maasai Mara", "Mount Kenya", "Fort Jesus"], "ma": ["Jemaa el-Fnaa", "Hassan II Mosque", "Chefchaouen"], "au": ["Sydney Opera House", "Great Barrier Reef", "Uluru"], "nz": ["Milford Sound", "Hobbiton", "Aoraki / Mount Cook"]};
+const SIGHT_COSTS=[300,650,1100];
+function visitedSight(id,i){return !!(S.sights&&S.sights[id+':'+i]);}
+function buySight(id,i){
+  const c=C.find(x=>x.id===id),name=SIGHTS[id]?.[i],cost=SIGHT_COSTS[i];
+  if(!c||!name||visitedSight(id,i))return;
+  if(S.tok<cost)return noMoney();
+  if(!confirm(w('用 '+cost+' 代幣參觀 '+name+'？','Visit '+name+' for '+cost+' tokens?')))return;
+  S.tok-=cost;S.sights=S.sights||{};S.sights[id+':'+i]=1;save();beep(true);confetti();
+  openCountry(id);openSightPhoto(id,i);
+}
+function sightPostcard(id,i){
+  const c=C.find(x=>x.id===id),name=SIGHTS[id][i];
+  const theme={as:['#fce5bf','#b5e3e9','🏯'],eu:['#e9d6ff','#b5d9ff','🏰'],af:['#ffe4a8','#f6b77d','🏜️'],na:['#d5edff','#b9d9f9','🏙️'],sa:['#ffdfad','#b6e8c8','🌴'],oc:['#b8edff','#ffe6ae','🌊']}[c.ct];
+  return `<div style="border-radius:18px;overflow:hidden;background:linear-gradient(135deg,${theme[0]},${theme[1]});padding:18px;color:#1c2941;text-align:center">
+    <div style="font-size:44px">${theme[2]} ${c.fl} 📸</div>
+    <div style="font-size:clamp(19px,4vw,29px);font-weight:900;margin:8px 0">${name}</div>
+    <img src="${PERFECT_PHOTO_FULL}" alt="Family travel memory" style="display:block;width:min(100%,370px);max-height:290px;object-fit:cover;border:7px solid white;border-radius:16px;margin:10px auto;box-shadow:0 8px 20px #3455" />
+    <div style="font-size:16px;font-weight:bold">${w('我們的旅遊紀念相片','Our travel memory')} · ${tx(c.zh,c.en)}</div>
+    <div style="font-size:12px;margin-top:7px">${w('紀念拼貼相片','Illustrated souvenir postcard')}</div>
+  </div>`;
+}
+function openSightPhoto(id,i){
+  let m=document.getElementById('sightPhotoModal');if(!m){m=document.createElement('div');m.id='sightPhotoModal';m.className='photo-modal';document.body.appendChild(m);m.addEventListener('click',e=>{if(e.target===m)closeSightPhoto()});}
+  m.innerHTML=`<div class="box">${sightPostcard(id,i)}<button class="next" type="button" onclick="closeSightPhoto()">${w('關閉','Close')}</button></div>`;
+  m.classList.add('on');
+}
+function closeSightPhoto(){document.getElementById('sightPhotoModal')?.classList.remove('on')}
+function sightseeingSection(id){
+  const c=C.find(x=>x.id===id);if(!c)return '';
+  return `<div class="info">📸 ${w('著名景點：參觀後加入相簿','Famous sights: visit to unlock album postcards')}</div><div class="grid">`+
+    SIGHTS[id].map((name,i)=>{const done=visitedSight(id,i);return `<div class="item"><div class="e">${['📍','🏛️','📷'][i]}</div><div class="zh">${name}</div><button class="buy ${done?'own':''}" onclick="${done?'openSightPhoto':'buySight'}('${id}',${i})">${done?w('📸 查看相片','📸 View photo'):'🪙 '+SIGHT_COSTS[i]}</button></div>`}).join('')+'</div>';
+}
+const originalOpenCountry=openCountry;
+openCountry=function(id){originalOpenCountry(id);const el=document.getElementById('place');if(el)el.insertAdjacentHTML('beforeend',sightseeingSection(id));};
+function sightseeingAlbum(){
+  const total=C.length*3,count=C.reduce((n,c)=>n+SIGHTS[c.id].filter((_,i)=>visitedSight(c.id,i)).length,0);
+  return `<div class="qcard"><div class="q">📸 ${w('環遊世界相簿','World travel photo album')} ${count}/${total}</div><div class="grid">`+
+    C.flatMap(c=>SIGHTS[c.id].map((name,i)=>visitedSight(c.id,i)?`<button class="card" onclick="openSightPhoto('${c.id}',${i})"><div class="ic">📸</div><div class="zh">${name}</div><div class="st">${tx(c.zh,c.en)}</div></button>`:'' )).join('')+
+    (count?'':`<div class="info">${w('參觀景點後，相片會在這裏出現。','Visit a landmark to add its postcard here.')}</div>`)+`</div></div>`;
+}
+const originalOpenBag=openBag;
+openBag=function(){originalOpenBag();const el=document.getElementById('bag');if(el)el.insertAdjacentHTML('beforeend',sightseeingAlbum());};
 
 </script>
 </body>
