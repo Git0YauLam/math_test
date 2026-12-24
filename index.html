@@ -1675,6 +1675,27 @@ function choiceLanguage(value){
  return prefix+fmt(zh)+'<span class="en2">'+fmt(en)+'</span>';
 }
 
+
+function validChoice(choice,q){
+ if(String(choice)===String(q.a))return true;
+ const factor=(q.en||'').match(/^Which is a factor of (\d+)\?/i);
+ const multiple=(q.en||'').match(/^Which is a multiple of (\d+)\?/i);
+ const value=Number(choice);
+ if(factor&&Number.isInteger(value)&&value>0)return Number(factor[1])%value===0;
+ if(multiple&&Number.isInteger(value)&&value>0)return value%Number(multiple[1])===0;
+ return false;
+}
+function flexibleAnswer(input,expected,question,aliases=[]){
+ const strip=x=>String(x).normalize('NFKC').trim().toLowerCase().replace(/\s+/g,'').replace(/²/g,'2').replace(/³/g,'3').replace(/平方厘米|平方公分/g,'cm2').replace(/立方厘米|立方公分/g,'cm3').replace(/厘米|公分/g,'cm').replace(/毫米/g,'mm').replace(/米|公尺/g,'m').replace(/分鐘|分钟/g,'min').replace(/度/g,'°');
+ const parse=x=>{const m=strip(x).match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(cm2|cm3|mm2|mm3|m2|m3|km2|cm|mm|km|kg|mg|ml|l|g|m|°|min|h|%|元|\$)?$/);return m?{n:Number(m[1]),unit:m[2]||''}:null};
+ const a=parse(input),b=parse(expected);
+ if(a&&b&&a.n===b.n){
+  if(a.unit===b.unit)return true;
+  if(!a.unit||!b.unit)return true; // Numeric-only answer accepted with optional matching unit.
+ }
+ return aliases.some(x=>strip(x)===strip(input));
+}
+
 function loadQ(){
   G.lock=false;
   const {q,tid}=makeQ();G.q=q;G.tid=tid;
@@ -1699,13 +1720,13 @@ function loadQ(){
       const num=x=>/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(x)?Number(x):null;
       const time=x=>{const m=String(x).trim().match(/^(\d{1,2}):(\d{1,2})$/);return m&&+m[1]<24&&+m[2]<60?[+m[1]%12,+m[2]]:null};
       const t1=time(input.value),t2=time(q.a);
-      const ok=answerVariantsEqual(input.value,q.a,q.aliases||[])||answerEquivalent(input.value,q.a,q.aliases||[])||minuteAnswerEquivalent(input.value,q.a,q.en)||actual===expected||(/clock show/i.test(q.en||'')&&t1&&t2&&t1[0]===t2[0]&&t1[1]===t2[1])||(num(actual)!==null&&num(expected)!==null&&num(actual)===num(expected));
+      const ok=flexibleAnswer(input.value,q.a,q.en,q.aliases||[])||answerVariantsEqual(input.value,q.a,q.aliases||[])||answerEquivalent(input.value,q.a,q.aliases||[])||minuteAnswerEquivalent(input.value,q.a,q.en)||actual===expected||(/clock show/i.test(q.en||'')&&t1&&t2&&t1[0]===t2[0]&&t1[1]===t2[1])||(num(actual)!==null&&num(expected)!==null&&num(actual)===num(expected));
       input.disabled=true;submit.disabled=true;ans(submit,ok);
     };submit.onclick=check;input.addEventListener('keydown',e=>{if(e.key==='Enter')check()});box.append(input,submit);input.focus();return;
   }
   const long=q.c.some(x=>String(x).replace(/<[^>]+>/g,'').length>10);
   q.c.forEach(ch=>{const b=document.createElement('button');b.className='ch'+(long?' sm':'');b.innerHTML=choiceLanguage(ch);b.dataset.answer=String(ch);
-    b.onclick=()=>ans(b,String(ch)===String(q.a));box.appendChild(b)});
+    b.onclick=()=>ans(b,validChoice(ch,q));box.appendChild(b)});
 }
 function tokenReward(mult,prior){const n=prior[1],acc=n?prior[0]/n:0;const base=[0,8,18,36][S.diff];const factor=n<5?2:acc<.6?1.7:acc<.8?1.25:n>=15?.55:.8;return Math.max(1,Math.round(base*factor*mult+(G.streak>=3?3:0)))}
 function ans(btn,ok){
@@ -1721,7 +1742,7 @@ function ans(btn,ok){
     $('#tip').innerHTML='✅ '+tipT(qSafeTip());
   }else{
     G.streak=0;btn.classList.add('no');beep(false);
-    document.querySelectorAll('#choices .ch').forEach(b=>{if(b.dataset.answer===String(G.q.a))b.classList.add('ok')});
+    document.querySelectorAll('#choices .ch').forEach(b=>{if(validChoice(b.dataset.answer,G.q))b.classList.add('ok')});
     $('#gMascot').innerHTML=mascot('sad',hat());
     $('#say').textContent=w('唔緊要，下次再嚟！','No worries, try the next one!');
     $('#tip').innerHTML='💡 '+w('正確答案：','Correct answer: ')+fmt(G.q.a)+'<br>'+tipT(qSafeTip());
