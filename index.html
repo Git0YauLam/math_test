@@ -1628,43 +1628,27 @@ function choiceLanguage(value){
 }
 
 
-// Answer-safe varied word problems: every result is derived from the displayed numbers.
-function verifiedWordQuestion(tid,d){
- const items=[['貝殼','shells'],['貼紙','stickers'],['圖書','books'],['紙鶴','paper cranes'],['積木','blocks'],['明信片','postcards']];
- const [zhItem,enItem]=pick(items);
- if(tid==='mul2'){
-  const groups=R(2,d===1?5:d===2?9:12),per=R(2,d===1?6:d===2?10:15),total=groups*per,mode=R(0,3);
-  let zh,en,answer,explain;
-  if(mode===0){zh=`有 ${groups} 袋${zhItem}，每袋 ${per} 個。一共有多少個？`;en=`There are ${groups} bags of ${enItem}, with ${per} in each. How many altogether?`;answer=total;explain=`${groups} × ${per} = ${answer}`;}
-  else if(mode===1){zh=`每排 ${per} 個座位，共 ${groups} 排。有多少個座位？`;en=`There are ${groups} rows of ${per} seats. How many seats?`;answer=total;explain=`${groups} × ${per} = ${answer}`;}
-  else if(mode===2){zh=`${total} 個${zhItem}平均分給 ${groups} 人，每人有多少個？`;en=`Share ${total} ${enItem} equally among ${groups} people. How many each?`;answer=per;explain=`${total} ÷ ${groups} = ${answer}`;}
-  else{zh=`${total} 個${zhItem}，每袋裝 ${per} 個，需要多少袋？`;en=`Pack ${total} ${enItem} with ${per} per bag. How many bags?`;answer=groups;explain=`${total} ÷ ${per} = ${answer}`;}
-  return {zh,en,v:'',c:L(answer,[answer+1,answer+groups,answer+per,Math.max(1,answer-1)],1),a:answer,tip:explain};
- }
- if(tid==='len2'){
-  const objects=[['絲帶','ribbon'],['繩子','rope'],['禮物包裝帶','gift ribbon'],['布帶','fabric strip'],['木條','wooden strip']];const [z,e]=pick(objects);
-  const length=R(20,d===1?90:d===2?300:550),cut=R(2,Math.min(60,length-1)),mode=R(0,3);
-  let zh,en,answer,tip;
-  if(mode===0){answer=length-cut;zh=`一條${z}長 ${length} cm，剪去 ${cut} cm，剩下多少厘米？`;en=`A ${e} is ${length} cm long. ${cut} cm is cut off. How many centimetres remain?`;tip=`${length} − ${cut} = ${answer} cm`;}
-  else if(mode===1){answer=length+cut;zh=`一條${z}長 ${length} cm，另一條長多 ${cut} cm。另一條長多少厘米？`;en=`One ${e} is ${length} cm long. Another is ${cut} cm longer. How long is the other?`;tip=`${length} + ${cut} = ${answer} cm`;}
-  else if(mode===2){const count=R(2,5);answer=count*length;zh=`${count} 條${z}每條長 ${length} cm，合共多少厘米？`;en=`${count} pieces of ${e} are each ${length} cm long. What is the total length?`;tip=`${count} × ${length} = ${answer} cm`;}
-  else{answer=cut;zh=`一條${z}長 ${length} cm，要達到 ${length+cut} cm，還差多少厘米？`;en=`A ${e} is ${length} cm long. How many more centimetres to reach ${length+cut} cm?`;tip=`${length+cut} − ${length} = ${answer} cm`;}
-  return {zh,en,v:'',c:L(answer,[answer+1,answer+10,Math.max(1,answer-1),answer+100],1),a:answer,tip};
- }
+// Semantic validation: check what the question asks, not just one generated example answer.
+function semanticAnswer(input,q){
+ const text=String(q.en||'');
+ const factor=text.match(/^Which is a factor of (\d+)\?/i);
+ const multiple=text.match(/^Which is a multiple of (\d+)\?/i);
+ const raw=String(input).normalize('NFKC').trim();
+ const n=Number(raw);
+ if(factor)return Number.isInteger(n)&&n>0&&Number(factor[1])%n===0;
+ if(multiple)return Number.isInteger(n)&&n>0&&n%Number(multiple[1])===0;
  return null;
 }
-for(const id of ['mul2','len2']){const topic=TOPICS.find(t=>t.id===id);if(topic){const old=topic.gen;topic.gen=function(d){return Math.random()<.8?verifiedWordQuestion(id,d):old.call(this,d)}}}
-function mathematicallyValidChoice(ch,q){
- if(String(ch)===String(q.a))return true;
- const f=(q.en||'').match(/^Which is a factor of (\d+)\?/i),m=(q.en||'').match(/^Which is a multiple of (\d+)\?/i),n=Number(ch);
- if(!Number.isInteger(n)||n<=0)return false;
- return f?Number(f[1])%n===0:m?n%Number(m[1])===0:false;
-}
-function equivalentMeasuredAnswer(input,expected){
- const norm=x=>String(x).normalize('NFKC').trim().toLowerCase().replace(/\s+/g,'').replace(/²/g,'2').replace(/³/g,'3').replace(/平方厘米|平方公分/g,'cm2').replace(/立方厘米|立方公分/g,'cm3').replace(/厘米|公分/g,'cm').replace(/毫米/g,'mm').replace(/分鐘|分钟/g,'min');
- const read=x=>{const m=norm(x).match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(cm2|cm3|mm2|mm3|m2|m3|cm|mm|km|kg|mg|ml|g|l|m|%|min|h)?$/);return m?{n:Number(m[1]),u:m[2]||''}:null};
- const a=read(input),b=read(expected);
+function measuredAnswer(input,expected){
+ const normalize=x=>String(x).normalize('NFKC').trim().toLowerCase().replace(/\s+/g,'').replace(/²/g,'2').replace(/³/g,'3').replace(/平方厘米|平方公分/g,'cm2').replace(/立方厘米|立方公分/g,'cm3').replace(/厘米|公分/g,'cm').replace(/毫米/g,'mm').replace(/分鐘|分钟/g,'min');
+ const parse=x=>{const m=normalize(x).match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(cm2|cm3|mm2|mm3|m2|m3|cm|mm|km|kg|mg|ml|g|l|m|%|min|h)?$/);return m?{n:Number(m[1]),u:m[2]||''}:null};
+ const a=parse(input),b=parse(expected);
  return !!(a&&b&&a.n===b.n&&(a.u===b.u||!a.u||!b.u));
+}
+function validAnswer(input,q){
+ const semantic=semanticAnswer(input,q);
+ if(semantic!==null)return semantic;
+ return measuredAnswer(input,q.a)||answerVariantsEqual(input,q.a,q.aliases||[])||answerEquivalent(input,q.a,q.aliases||[])||minuteAnswerEquivalent(input,q.a,q.en)||String(input).trim()===String(q.a).trim();
 }
 
 function loadQ(){
@@ -1691,13 +1675,13 @@ function loadQ(){
       const num=x=>/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(x)?Number(x):null;
       const time=x=>{const m=String(x).trim().match(/^(\d{1,2}):(\d{1,2})$/);return m&&+m[1]<24&&+m[2]<60?[+m[1]%12,+m[2]]:null};
       const t1=time(input.value),t2=time(q.a);
-      const ok=equivalentMeasuredAnswer(input.value,q.a)||answerVariantsEqual(input.value,q.a,q.aliases||[])||answerEquivalent(input.value,q.a,q.aliases||[])||minuteAnswerEquivalent(input.value,q.a,q.en)||actual===expected||(/clock show/i.test(q.en||'')&&t1&&t2&&t1[0]===t2[0]&&t1[1]===t2[1])||(num(actual)!==null&&num(expected)!==null&&num(actual)===num(expected));
+      const ok=validAnswer(input.value,q)||answerVariantsEqual(input.value,q.a,q.aliases||[])||answerEquivalent(input.value,q.a,q.aliases||[])||minuteAnswerEquivalent(input.value,q.a,q.en)||actual===expected||(/clock show/i.test(q.en||'')&&t1&&t2&&t1[0]===t2[0]&&t1[1]===t2[1])||(num(actual)!==null&&num(expected)!==null&&num(actual)===num(expected));
       input.disabled=true;submit.disabled=true;ans(submit,ok);
     };submit.onclick=check;input.addEventListener('keydown',e=>{if(e.key==='Enter')check()});box.append(input,submit);input.focus();return;
   }
   const long=q.c.some(x=>String(x).replace(/<[^>]+>/g,'').length>10);
   q.c.forEach(ch=>{const b=document.createElement('button');b.className='ch'+(long?' sm':'');b.innerHTML=choiceLanguage(ch);b.dataset.answer=String(ch);
-    b.onclick=()=>ans(b,mathematicallyValidChoice(ch,q));box.appendChild(b)});
+    b.onclick=()=>ans(b,validAnswer(ch,q));box.appendChild(b)});
 }
 function tokenReward(mult,prior){const n=prior[1],acc=n?prior[0]/n:0;const base=[0,8,18,36][S.diff];const factor=n<5?2:acc<.6?1.7:acc<.8?1.25:n>=15?.55:.8;return Math.max(1,Math.round(base*factor*mult+(G.streak>=3?3:0)))}
 function ans(btn,ok){
@@ -1712,10 +1696,10 @@ function ans(btn,ok){
     $('#tip').innerHTML='✅ '+tipT(qSafeTip());
   }else{
     G.streak=0;btn.classList.add('no');beep(false);
-    document.querySelectorAll('#choices .ch').forEach(b=>{if(mathematicallyValidChoice(b.dataset.answer,G.q))b.classList.add('ok')});
+    document.querySelectorAll('#choices .ch').forEach(b=>{if(validAnswer(b.dataset.answer,G.q))b.classList.add('ok')});
     $('#gMascot').innerHTML=mascot('sad',hat());
     $('#say').textContent=w('唔緊要，下次再嚟！','No worries, try the next one!');
-    $('#tip').innerHTML='💡 '+w('正確答案：','Correct answer: ')+fmt(G.q.a)+'<br>'+tipT(qSafeTip());
+    $('#tip').innerHTML='💡 '+(semanticAnswer('1',G.q)!==null?w('答案可以有多個；例如：','Several answers are valid; for example: '):w('正確答案：','Correct answer: '))+fmt(G.q.a)+'<br>'+tipT(qSafeTip());
   }
   $('#gTok').textContent='🪙 '+S.tok;save();
   const nb=$('#next');nb.textContent=G.i+1>=G.n?w('睇成績','See results'):w('下一題','Next')+' ▶';nb.style.display='block';
