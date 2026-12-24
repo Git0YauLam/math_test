@@ -230,7 +230,7 @@ body.cyber .qcard .qen {color:#c7e7f7;}
 #bagBobo .character-icon .mascot{width:100%;height:100%}
 @media(prefers-reduced-motion:reduce){.character-icon .mascot{animation:none!important}}
 .character-hat{display:none!important}
-.qcard .q{color:#142b49;overflow-wrap:anywhere}.qcard .qen{color:#284867;font-weight:700;opacity:1}body.cyber .qcard .q{color:#fff}body.cyber .qcard .qen{color:#d5efff}
+.qcard .q{color:#142b49}.qcard .qen{color:#284867;font-weight:700}body.cyber .qcard .q{color:#fff}body.cyber .qcard .qen{color:#d5efff}
 </style>
 <style>
 /* Detailed atlas uses the cyber geometry, recoloured as a bright relief map. */
@@ -772,7 +772,7 @@ function geoQ(d,c,force){
   let k=force!==undefined?force:pick(d===1?[0,0,2,3]:[0,1,2,3]);if(c.id==='hk'&&(k===0||k===1))k=2;
   const oth=()=>{const same=shuffle(worldList().filter(x=>x.id!==c.id&&x.ce&&x.ct===c.ct)),dif=shuffle(worldList().filter(x=>x.ce&&x.ct!==c.ct));return(d===1?[...dif,...same]:[...same,...dif]).slice(0,3)};
   const nm=x=>w(x.zh,x.en),cap=x=>w(x.cz,x.ce),ctn=k=>CT[k][2]+' '+w(CT[k][0],CT[k][1]);
-  const tip=c.id==='hk'?['香港是中國的特別行政區。','Hong Kong is a Special Administrative Region of China.']:[`${flagImg(c.id)} ${c.zh}的首都是${c.cz}，在${CT[c.ct][0]}`,`${flagImg(c.id)} The capital of ${c.en} is ${c.ce}. It is in ${CT[c.ct][1]}.`];
+  const tip=[`${flagImg(c.id)} ${c.zh}的首都是${c.cz}，在${CT[c.ct][0]}`,`${flagImg(c.id)} The capital of ${c.en} is ${c.ce}. It is in ${CT[c.ct][1]}.`];
   const flag=`<div class="flag">${flagImg(c.id,160)}</div>`;
   if(k===0)return{zh:`${c.zh}的首都是？`,en:`What is the capital of ${c.en}?`,v:flag,c:shuffle([c,...oth()].map(cap)),a:cap(c),tip,capOf:c.id};
   if(k===1)return{zh:`${c.cz}是哪個國家的首都？`,en:`${c.ce} is the capital of which country?`,v:'',c:shuffle([c,...oth()].map(x=>flagImg(x.id)+' '+nm(x))),a:flagImg(c.id)+' '+nm(c),tip};
@@ -1566,60 +1566,12 @@ function nextTid(){
   G.lastTid=G.deck.shift();
   return G.lastTid;
 }
-
-// Expanded, bilingual scenario bank. Values and settings change on every generation.
-const STORY_ITEMS=[['貼紙','stickers'],['貝殼','shells'],['圖書','books'],['積木','blocks'],['明信片','postcards'],['種子','seeds'],['車票','tickets'],['彩色筆','coloured pencils'],['水果','pieces of fruit'],['星星貼紙','star stickers'],['曲奇','cookies'],['紙鶴','paper cranes']];
-const STORY_PLACES=[['學校','school'],['博物館','museum'],['公園','park'],['圖書館','library'],['市集','market'],['動物園','zoo']];
-function storyQ(tid,d){
- const item=pick(STORY_ITEMS),place=pick(STORY_PLACES),kind=R(0,4),a=R(d===1?3:12,d===1?16:d===2?65:240),b=R(d===1?2:8,d===1?9:d===2?40:120);
- if(tid==='as2'){
-  const total=a+b,remain=a,ans=kind===0?total:kind===1?remain:kind===2?b:kind===3?total:remain;
-  const prompts=[
-   [`${place[0]}有 ${a} 個${item[0]}，再收到 ${b} 個。現在共有多少個？`,`At the ${place[1]}, there are ${a} ${item[1]}. Another ${b} arrive. How many now?`],
-   [`原有 ${total} 個${item[0]}，送出了 ${b} 個。還剩多少個？`,`There were ${total} ${item[1]}. ${b} were given away. How many remain?`],
-   [`現在有 ${a} 個${item[0]}，要有 ${total} 個，還需要多少個？`,`You have ${a} ${item[1]} and need ${total}. How many more are needed?`],
-   [`上午收集了 ${a} 個${item[0]}，下午收集了 ${b} 個。全日一共多少個？`,`You collected ${a} ${item[1]} in the morning and ${b} in the afternoon. How many altogether?`],
-   [`一共有 ${total} 個${item[0]}，其中 ${b} 個是紅色。其他顏色有多少個？`,`There are ${total} ${item[1]}; ${b} are red. How many are other colours?`]
-  ];return {zh:prompts[kind][0],en:prompts[kind][1],v:'',c:L(ans,[ans+1,ans+10,Math.max(0,ans-1),ans+b,ans+a],0),a:ans,tip:`${kind===0||kind===3?a+' + '+b:kind===2?total+' − '+a:total+' − '+b} = ${ans}`};
- }
- if(tid==='mul2'){
-  const groups=R(2,d===1?5:d===2?9:12),each=R(2,d===1?6:d===2?10:15),total=groups*each,divide=kind===2||kind===3,ans=divide?(kind===2?groups:each):total;
-  const prompts=[
-   [`${place[0]}有 ${groups} 盒${item[0]}，每盒 ${each} 個。一共有多少個？`,`The ${place[1]} has ${groups} boxes of ${item[1]}, with ${each} in each. How many altogether?`],
-   [`每排有 ${each} 個座位，共 ${groups} 排。一共有多少個座位？`,`There are ${groups} rows with ${each} seats in each. How many seats altogether?`],
-   [`${total} 個${item[0]}平均分成 ${groups} 組，每組有多少個？`,`Share ${total} ${item[1]} equally among ${groups} groups. How many per group?`],
-   [`${total} 個${item[0]}，每袋裝 ${each} 個。需要多少袋？`,`Pack ${total} ${item[1]} with ${each} per bag. How many bags are needed?`],
-   [`${groups} 位小朋友每人做 ${each} 隻紙鶴。一共做了多少隻？`,`Each of ${groups} children makes ${each} paper cranes. How many in total?`]
-  ];return {zh:prompts[kind][0],en:prompts[kind][1],v:'',c:L(ans,[ans+1,ans+groups,Math.max(1,ans-1),ans+each,groups+each],1),a:ans,tip:`${divide?total+' ÷ '+(kind===2?each:groups):groups+' × '+each} = ${ans}`};
- }
- if(tid==='len2'){
-  const objects=[['絲帶','ribbon'],['繩子','rope'],['桌子','table'],['書架','bookshelf'],['花圃','flower bed'],['跑道的一段','section of running track'],['窗框','window frame'],['禮物包裝帶','gift ribbon']];
-  const obj=pick(objects),cm=R(12,d===1?95:d===2?280:550),cut=R(2,Math.min(50,cm-2)),n=R(2,d===1?4:8),mode=R(0,d===1?2:5);
-  let zh,en,ans,tip,unit='cm';
-  if(mode===0){zh=`一條${obj[0]}長 ${cm} cm，剪去 ${cut} cm，剩下多少厘米？`;en=`A ${obj[1]} is ${cm} cm long. ${cut} cm is cut off. How many centimetres remain?`;ans=cm-cut;tip=`${cm} − ${cut} = ${ans} cm`;}
-  else if(mode===1){zh=`${n} 條${obj[0]}每條長 ${cm} cm，首尾連起來共有多長？`;en=`Join ${n} pieces of ${obj[1]}, each ${cm} cm long. What is their total length?`;ans=n*cm;tip=`${n} × ${cm} = ${ans} cm`;}
-  else if(mode===2){zh=`一條${obj[0]}長 ${cm} cm，另一條比它長 ${cut} cm。另一條長多少？`;en=`One ${obj[1]} is ${cm} cm long. Another is ${cut} cm longer. How long is the second?`;ans=cm+cut;tip=`${cm} + ${cut} = ${ans} cm`;}
-  else if(mode===3){zh=`${n} 條同樣長的${obj[0]}共長 ${n*cm} cm。每條長多少厘米？`;en=`${n} equal pieces of ${obj[1]} measure ${n*cm} cm altogether. How long is each?`;ans=cm;tip=`${n*cm} ÷ ${n} = ${ans} cm`;}
-  else if(mode===4){zh=`一條${obj[0]}長 ${cm} cm，要達到 ${cm+cut} cm，還差多少？`;en=`A ${obj[1]} is ${cm} cm long. How many more centimetres are needed to reach ${cm+cut} cm?`;ans=cut;tip=`${cm+cut} − ${cm} = ${ans} cm`;}
-  else {const m=R(1,9);zh=`${obj[0]}長 ${m} m ${cm%100} cm，合共多少厘米？`;en=`A ${obj[1]} measures ${m} m ${cm%100} cm. What is that in centimetres?`;ans=m*100+cm%100;tip=`${m} × 100 + ${cm%100} = ${ans} cm`;}
-  return {zh,en,v:'',c:L(ans,[ans+1,Math.max(1,ans-1),ans+10,ans+100,Math.max(1,ans-10)],1),a:ans,tip};
- }
- return null;
-}
-const STORY_ORIGINAL={};
-for(const id of ['as2','mul2','len2']){const t=TOPICS.find(x=>x.id===id);if(t){STORY_ORIGINAL[id]=t.gen;t.gen=function(d){return Math.random()<.78?storyQ(id,d):STORY_ORIGINAL[id].call(this,d)}}}
-// Remember correctly answered question signatures across rounds, countries and reloads.
-const HISTORY_KEY='world_math_seen_v2';
-let QUESTION_HISTORY={};try{QUESTION_HISTORY=JSON.parse(localStorage.getItem(HISTORY_KEY)||'{}')||{}}catch(e){}
-function questionSignature(q,tid){return tid+'|'+(q.zh||'')+'|'+(q.v||'')+'|'+String(q.a)}
-function markQuestionAnswered(q,tid,correct){const key=questionSignature(q,tid);if(correct)QUESTION_HISTORY[key]=(QUESTION_HISTORY[key]||0)+1;else delete QUESTION_HISTORY[key];const entries=Object.entries(QUESTION_HISTORY);if(entries.length>10000){entries.sort((a,b)=>a[1]-b[1]);QUESTION_HISTORY=Object.fromEntries(entries.slice(-8000))}try{localStorage.setItem(HISTORY_KEY,JSON.stringify(QUESTION_HISTORY))}catch(e){}}
-
 function makeQ(){
   const tid0=G.arrive?'geo':nextTid();
   let bestFallback=null;
   let bestCount=999;
 
-  for(let t=0;t<180;t++){
+  for(let t=0;t<80;t++){
     try{
       let q,tid;
       if(G.arrive){
@@ -1642,7 +1594,7 @@ function makeQ(){
         bestCount = cnt;
         bestFallback = {q, tid, styleKey, textKey};
       }
-      if (cnt < 2 && !G.askedTexts.has(textKey) && !QUESTION_HISTORY[questionSignature(q,tid)]) {
+      if (cnt < 2 && !G.askedTexts.has(textKey)) {
         G.styleCounts[styleKey] = cnt + 1;
         G.askedTexts.add(textKey);
         return {q, tid};
@@ -1676,24 +1628,43 @@ function choiceLanguage(value){
 }
 
 
-function validChoice(choice,q){
- if(String(choice)===String(q.a))return true;
- const factor=(q.en||'').match(/^Which is a factor of (\d+)\?/i);
- const multiple=(q.en||'').match(/^Which is a multiple of (\d+)\?/i);
- const value=Number(choice);
- if(factor&&Number.isInteger(value)&&value>0)return Number(factor[1])%value===0;
- if(multiple&&Number.isInteger(value)&&value>0)return value%Number(multiple[1])===0;
- return false;
-}
-function flexibleAnswer(input,expected,question,aliases=[]){
- const strip=x=>String(x).normalize('NFKC').trim().toLowerCase().replace(/\s+/g,'').replace(/²/g,'2').replace(/³/g,'3').replace(/平方厘米|平方公分/g,'cm2').replace(/立方厘米|立方公分/g,'cm3').replace(/厘米|公分/g,'cm').replace(/毫米/g,'mm').replace(/米|公尺/g,'m').replace(/分鐘|分钟/g,'min').replace(/度/g,'°');
- const parse=x=>{const m=strip(x).match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(cm2|cm3|mm2|mm3|m2|m3|km2|cm|mm|km|kg|mg|ml|l|g|m|°|min|h|%|元|\$)?$/);return m?{n:Number(m[1]),unit:m[2]||''}:null};
- const a=parse(input),b=parse(expected);
- if(a&&b&&a.n===b.n){
-  if(a.unit===b.unit)return true;
-  if(!a.unit||!b.unit)return true; // Numeric-only answer accepted with optional matching unit.
+// Answer-safe varied word problems: every result is derived from the displayed numbers.
+function verifiedWordQuestion(tid,d){
+ const items=[['貝殼','shells'],['貼紙','stickers'],['圖書','books'],['紙鶴','paper cranes'],['積木','blocks'],['明信片','postcards']];
+ const [zhItem,enItem]=pick(items);
+ if(tid==='mul2'){
+  const groups=R(2,d===1?5:d===2?9:12),per=R(2,d===1?6:d===2?10:15),total=groups*per,mode=R(0,3);
+  let zh,en,answer,explain;
+  if(mode===0){zh=`有 ${groups} 袋${zhItem}，每袋 ${per} 個。一共有多少個？`;en=`There are ${groups} bags of ${enItem}, with ${per} in each. How many altogether?`;answer=total;explain=`${groups} × ${per} = ${answer}`;}
+  else if(mode===1){zh=`每排 ${per} 個座位，共 ${groups} 排。有多少個座位？`;en=`There are ${groups} rows of ${per} seats. How many seats?`;answer=total;explain=`${groups} × ${per} = ${answer}`;}
+  else if(mode===2){zh=`${total} 個${zhItem}平均分給 ${groups} 人，每人有多少個？`;en=`Share ${total} ${enItem} equally among ${groups} people. How many each?`;answer=per;explain=`${total} ÷ ${groups} = ${answer}`;}
+  else{zh=`${total} 個${zhItem}，每袋裝 ${per} 個，需要多少袋？`;en=`Pack ${total} ${enItem} with ${per} per bag. How many bags?`;answer=groups;explain=`${total} ÷ ${per} = ${answer}`;}
+  return {zh,en,v:'',c:L(answer,[answer+1,answer+groups,answer+per,Math.max(1,answer-1)],1),a:answer,tip:explain};
  }
- return aliases.some(x=>strip(x)===strip(input));
+ if(tid==='len2'){
+  const objects=[['絲帶','ribbon'],['繩子','rope'],['禮物包裝帶','gift ribbon'],['布帶','fabric strip'],['木條','wooden strip']];const [z,e]=pick(objects);
+  const length=R(20,d===1?90:d===2?300:550),cut=R(2,Math.min(60,length-1)),mode=R(0,3);
+  let zh,en,answer,tip;
+  if(mode===0){answer=length-cut;zh=`一條${z}長 ${length} cm，剪去 ${cut} cm，剩下多少厘米？`;en=`A ${e} is ${length} cm long. ${cut} cm is cut off. How many centimetres remain?`;tip=`${length} − ${cut} = ${answer} cm`;}
+  else if(mode===1){answer=length+cut;zh=`一條${z}長 ${length} cm，另一條長多 ${cut} cm。另一條長多少厘米？`;en=`One ${e} is ${length} cm long. Another is ${cut} cm longer. How long is the other?`;tip=`${length} + ${cut} = ${answer} cm`;}
+  else if(mode===2){const count=R(2,5);answer=count*length;zh=`${count} 條${z}每條長 ${length} cm，合共多少厘米？`;en=`${count} pieces of ${e} are each ${length} cm long. What is the total length?`;tip=`${count} × ${length} = ${answer} cm`;}
+  else{answer=cut;zh=`一條${z}長 ${length} cm，要達到 ${length+cut} cm，還差多少厘米？`;en=`A ${e} is ${length} cm long. How many more centimetres to reach ${length+cut} cm?`;tip=`${length+cut} − ${length} = ${answer} cm`;}
+  return {zh,en,v:'',c:L(answer,[answer+1,answer+10,Math.max(1,answer-1),answer+100],1),a:answer,tip};
+ }
+ return null;
+}
+for(const id of ['mul2','len2']){const topic=TOPICS.find(t=>t.id===id);if(topic){const old=topic.gen;topic.gen=function(d){return Math.random()<.8?verifiedWordQuestion(id,d):old.call(this,d)}}}
+function mathematicallyValidChoice(ch,q){
+ if(String(ch)===String(q.a))return true;
+ const f=(q.en||'').match(/^Which is a factor of (\d+)\?/i),m=(q.en||'').match(/^Which is a multiple of (\d+)\?/i),n=Number(ch);
+ if(!Number.isInteger(n)||n<=0)return false;
+ return f?Number(f[1])%n===0:m?n%Number(m[1])===0:false;
+}
+function equivalentMeasuredAnswer(input,expected){
+ const norm=x=>String(x).normalize('NFKC').trim().toLowerCase().replace(/\s+/g,'').replace(/²/g,'2').replace(/³/g,'3').replace(/平方厘米|平方公分/g,'cm2').replace(/立方厘米|立方公分/g,'cm3').replace(/厘米|公分/g,'cm').replace(/毫米/g,'mm').replace(/分鐘|分钟/g,'min');
+ const read=x=>{const m=norm(x).match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(cm2|cm3|mm2|mm3|m2|m3|cm|mm|km|kg|mg|ml|g|l|m|%|min|h)?$/);return m?{n:Number(m[1]),u:m[2]||''}:null};
+ const a=read(input),b=read(expected);
+ return !!(a&&b&&a.n===b.n&&(a.u===b.u||!a.u||!b.u));
 }
 
 function loadQ(){
@@ -1720,20 +1691,19 @@ function loadQ(){
       const num=x=>/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(x)?Number(x):null;
       const time=x=>{const m=String(x).trim().match(/^(\d{1,2}):(\d{1,2})$/);return m&&+m[1]<24&&+m[2]<60?[+m[1]%12,+m[2]]:null};
       const t1=time(input.value),t2=time(q.a);
-      const ok=flexibleAnswer(input.value,q.a,q.en,q.aliases||[])||answerVariantsEqual(input.value,q.a,q.aliases||[])||answerEquivalent(input.value,q.a,q.aliases||[])||minuteAnswerEquivalent(input.value,q.a,q.en)||actual===expected||(/clock show/i.test(q.en||'')&&t1&&t2&&t1[0]===t2[0]&&t1[1]===t2[1])||(num(actual)!==null&&num(expected)!==null&&num(actual)===num(expected));
+      const ok=equivalentMeasuredAnswer(input.value,q.a)||answerVariantsEqual(input.value,q.a,q.aliases||[])||answerEquivalent(input.value,q.a,q.aliases||[])||minuteAnswerEquivalent(input.value,q.a,q.en)||actual===expected||(/clock show/i.test(q.en||'')&&t1&&t2&&t1[0]===t2[0]&&t1[1]===t2[1])||(num(actual)!==null&&num(expected)!==null&&num(actual)===num(expected));
       input.disabled=true;submit.disabled=true;ans(submit,ok);
     };submit.onclick=check;input.addEventListener('keydown',e=>{if(e.key==='Enter')check()});box.append(input,submit);input.focus();return;
   }
   const long=q.c.some(x=>String(x).replace(/<[^>]+>/g,'').length>10);
   q.c.forEach(ch=>{const b=document.createElement('button');b.className='ch'+(long?' sm':'');b.innerHTML=choiceLanguage(ch);b.dataset.answer=String(ch);
-    b.onclick=()=>ans(b,validChoice(ch,q));box.appendChild(b)});
+    b.onclick=()=>ans(b,mathematicallyValidChoice(ch,q));box.appendChild(b)});
 }
 function tokenReward(mult,prior){const n=prior[1],acc=n?prior[0]/n:0;const base=[0,8,18,36][S.diff];const factor=n<5?2:acc<.6?1.7:acc<.8?1.25:n>=15?.55:.8;return Math.max(1,Math.round(base*factor*mult+(G.streak>=3?3:0)))}
 function ans(btn,ok){
   if(G.lock)return;G.lock=true;
   document.querySelectorAll('#choices .ch').forEach(b=>b.disabled=true);
   const s=S.st[G.tid]=S.st[G.tid]||[0,0];const prior=[...s];s[1]++;
-  markQuestionAnswered(G.q,G.tid,ok);
   if(ok){
     s[0]++;G.ok++;G.streak++;const add=tokenReward(G.mult,prior);G.earn+=add;S.tok+=add;
     btn.classList.add('ok');beep(true);fly('+'+add+' 🪙',btn);
@@ -1742,7 +1712,7 @@ function ans(btn,ok){
     $('#tip').innerHTML='✅ '+tipT(qSafeTip());
   }else{
     G.streak=0;btn.classList.add('no');beep(false);
-    document.querySelectorAll('#choices .ch').forEach(b=>{if(validChoice(b.dataset.answer,G.q))b.classList.add('ok')});
+    document.querySelectorAll('#choices .ch').forEach(b=>{if(mathematicallyValidChoice(b.dataset.answer,G.q))b.classList.add('ok')});
     $('#gMascot').innerHTML=mascot('sad',hat());
     $('#say').textContent=w('唔緊要，下次再嚟！','No worries, try the next one!');
     $('#tip').innerHTML='💡 '+w('正確答案：','Correct answer: ')+fmt(G.q.a)+'<br>'+tipT(qSafeTip());
